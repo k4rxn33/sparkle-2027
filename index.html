@@ -17,12 +17,12 @@ body{margin:0;overflow:hidden;background:#000;color:#f6eef0;font:400 32px/1.2 er
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #open{touch-action:none;user-select:none;-webkit-user-select:none;position:fixed;inset:0;width:100%;z-index:2;transition:opacity .4s}
-#open span{position:absolute;left:0;right:0;top:calc(50% + 37vmin);transition:opacity .4s}
+#open span{position:absolute;left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;font-size:12px;font-weight:300;line-height:1.5;color:#c9b3b8}
 #open:focus-visible{outline:2px solid #f6eef0;outline-offset:-10px}
 #wish{position:fixed;z-index:2;margin:0;opacity:0;transition:opacity .8s;font-family:'Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif}
-#wish{left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));padding:0 24px;text-align:center;font-size:14px;isolation:isolate;font-weight:300;line-height:1.55;word-break:keep-all;text-wrap:balance;pointer-events:none}
+#wish{left:0;right:0;bottom:max(20px,env(safe-area-inset-bottom));padding:0 24px;text-align:center;font-size:14px;isolation:isolate;font-weight:300;line-height:1.5;word-break:keep-all;text-wrap:balance;pointer-events:none}
 #wish::before{content:'';position:absolute;z-index:-1;inset:-14px 0 -60px;background:radial-gradient(closest-side at 50% 42%,rgba(0,0,0,.94) 62%,transparent);max-width:620px;margin:0 auto}
-#wish p{margin:0}#wish #hint{margin-top:9px;font-size:12px;color:#c9b3b8}
+#wish p{margin:0}#wish p+p{margin-top:8px}#wish #hint{margin-top:9px;font-size:12px;color:#c9b3b8}
 #c{touch-action:none}#c.live{cursor:grab}#c.live:active{cursor:grabbing}
 #wish.on{opacity:1}
 #plain{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;font-size:46px;line-height:1.2}
@@ -32,7 +32,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 <body>
 <canvas id="c" role="img" aria-label="A vellum envelope opens, a glassy red postcard slides out, sequins form 2027, then the card flips and they turn into sheep jumping over a beaded fence. Happy New Year! May Your 2027 be Full of Sparkle!"></canvas>
 <button id="open" aria-label="Open the envelope"><span>Tap to open</span></button>
-<div id="wish"><p lang="en">Happy New Year! May your 2027 be full of sparkle!</p><p lang="ko">새해 복 많이 받으세요! 2027년은 반짝이는 일들로 가득하길 바랍니다!</p><p id="hint" lang="ko">탭하거나 드래그해서 뒤집기</p></div>
+<div id="wish"><p lang="en">Happy New Year!<br>May your 2027 be full of sparkle!</p><p lang="ko">새해 복 많이 받으세요!<br>2027년은 반짝이는 일들로 가득하길 바랍니다!</p><p id="hint" lang="ko">탭하거나 드래그해서 뒤집기</p></div>
 <p id="plain" hidden>Happy New Year!<br>May Your 2027 be Full of Sparkle!</p>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
@@ -409,7 +409,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   wanted.forEach(w => { let b = w.tint === '#2b2b33' ? null : pool[w.kind]?.pop();       // the charcoal wool never borrows from the black flowers
     if (!b) { const twin = onCard[(rnd() * onCard.length) | 0]; b = { clone: 1, kind: w.kind, x: twin.x, y: twin.y, r: 0 }; bits.push(b); } b.to = w; });
   Object.values(pool).flat().forEach(b => { let x, y; do { x = rr(-1.25, 1.25); y = rr(1.03, 1.52); } while (Math.hypot(x, y) > 1.53); y += LOW; b.to = { x, y, r: b.kind !== 'black' && rnd() < .16 && !covered(x, y, .03) ? Math.min(.0085, b.r * .3) : 0, z: .004 }; });
-  const extra = clamp((4 * HX * HY - W * H) * 24, 160, 420);
+  const extra = clamp((4 * HX * HY - W * H) * 12, 80, 210);
   for (let i = 0; i < extra; i++) { const { x, y } = free(), kind = ['silver', 'white', 'silver', 'bead', 'red', 'silver', 'bead'][i % 7], r = kind === 'bead' ? rr(.009, .019) : .011 + .032 * Math.pow(rnd(), 2.2); bits.push({ kind, x, y, r, to: { x, y, r, z: .004, stay: 1 } }); }
 
   const flatland = new THREE.Group(); flatland.rotation.x = -Math.PI / 2; flatland.position.set(0, .012, H / 2); stage.add(flatland); flatland.add(hands[1]);
@@ -486,7 +486,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     for (const o of bits) {
       const g = inOut((b - 1.4 - o.delay * .55) / 1.05), live = Math.sin(time * 1.9 + o.ph) * .09;
       const air = 1 - g, fly = o.clone ? .034 * air : o.r * (1 + .45 * air);
-      let x = lerp(o.vx * drag * SPREAD, o.x, g), y = lerp(.95 + o.vy * drag - .16 * b * b, o.y, g), z = lerp(.3 + Math.max(0, o.vz * drag - .5 * b * b) + o.r, o.lift, g), size = fly * clamp(b * 9);
+      let x = lerp(o.vx * drag * SPREAD, o.x, g), y = lerp(.95 + o.vy * drag - .16 * b * b, o.y, g), z = lerp(.3 + Math.max(0, o.vz * drag - .5 * b * b) + o.r, o.lift, g), size = fly * clamp(b * 9) * (o.on && !o.clone && o.noise < .5 ? inOut((g - .55) / .45) : o.clone ? 0 : 1);      // half of them stay hidden in the air and simply appear as they land
       let rx = (o.ph + b * o.sp) * (1 - g), ry = (o.ph * 2 + b * o.sp * .7) * (1 - g), tx = o.tx + live, ty = o.ty + live;   // tumbles in the air, lies flat on the card
       const p = o.to; let mask = 0;
       const back = s > FLIP / 2, turnBy = back ? th - Math.PI : th, rides = s > 0 && s < FLIP && (o.on || back && !p.stay);
@@ -518,7 +518,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
 
   const frameView = (near, close, words) => {
     cam.fov = lerp(9, 26, near); let d = lerp(Math.max(2.2, 1.85 / cam.aspect), Math.max(1.42, 1.8 / cam.aspect), close) / Math.tan(cam.fov * Math.PI / 360);
-    const h = innerHeight, tall = d => H / (2 * d * Math.tan(cam.fov * Math.PI / 360)) * h, foot = 118;         // once the card rests, leave room under it for the greeting
+    const h = innerHeight, tall = d => H / (2 * d * Math.tan(cam.fov * Math.PI / 360)) * h, foot = 158;         // once the card rests, leave room under it for the greeting
     d *= lerp(1, Math.max(1, tall(d) / Math.max(120, h - foot - 20)), words); const lift = Math.max(0, foot - (h - tall(d)) / 2) * words;
     if (lift > .5) cam.setViewOffset(innerWidth, h, 0, lift, innerWidth, h); else if (cam.view) cam.clearViewOffset();
     cam.position.z = d; cam.near = Math.max(1, d - 6); cam.far = d + 7; cam.updateProjectionMatrix();
