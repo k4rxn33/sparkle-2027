@@ -396,6 +396,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   }; m.customProgramCacheKey = () => 'sequin' + flat + !!enamel; return m; };
   const sealMat = shiny(.85, .16, 1.7); sealMat.color.set(0xeceef4); sealMat.transparent = true;
   const seal = new THREE.Mesh(disc, sealMat); seal.renderOrder = 6; envl.add(seal);
+  const curl = { value: 0 }; sealMat.onBeforeCompile = q => { q.uniforms.curl = curl;                  // it bends like a scrap of paper in the wind
+    q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float curl;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal-vec3((position.x+position.y)*curl,(position.x+position.y)*curl,0.)*sign(normal.z));')
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=curl*.5*(position.x+position.y)*(position.x+position.y);'); };
 
   const tint = { silver: ['#f1f3f8', '#dfe3ec', '#cfd6e4'], white: ['#e2e3e9', '#e6e6eb', '#dcdee6'], red: ['#c40318', '#a80014', '#d80a22'], black: ['#020203', '#050506'], bead: ['#ffffff', '#e8ebf2'], pearl: ['#dcdde2', '#d3d5db'] };
   seed = -1754318249;                       // keeps the number's colours the same from edit to edit
@@ -408,13 +411,14 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   const rest = { scale: 1, lift: 0, lines: [] }, layout = () => {
     const w = innerWidth, h = innerHeight, full = h * H / (2 * Math.max(1.42, 1.8 / (w / h))), hint = $('hint'), wish = $('wish'), gap = 12;
     const below = gap + hint.offsetHeight + 14 + h - wish.offsetTop, tall = Math.min(full, Math.max(110, h - below - 18)); rest.lift = Math.max(0, below - (h - tall) / 2); rest.scale = full / tall;
-    const mid = h / 2 - rest.lift, u = H / tall; hint.style.top = mid + tall / 2 + gap + 'px';
+    const mid = h / 2 - rest.lift, u = H / tall; const line = Math.max(mid + tall / 2 + gap, h / 2 + h * (H + .14) / (4 * Math.max(2.2, 1.85 / (w / h))) + 10);
+    hint.style.top = $('open').firstElementChild.style.top = line + 'px';       // both captions share one line, clear of the envelope and of the card
     rest.lines = [hint, ...wish.children].flatMap(p => { const g = document.createRange(); g.selectNodeContents(p); return [...g.getClientRects()]; }).map(q => ({ l: (q.left - w / 2 - 5) * u, r: (q.right - w / 2 + 5) * u, t: (mid - q.top + 4) * u, b: (mid - q.bottom - 4) * u }));      // so that no sequin lies on a letter
-    $('open').firstElementChild.style.top = h / 2 + h * (H + .14) / (4 * Math.max(2.2, 1.85 / (w / h))) + 16 + 'px';
+    rest.mark?.();
   };
   layout();
   const aspect = innerWidth / innerHeight, HX = Math.max(1.8, 1.42 * aspect) * 1.06 * rest.scale, HY = Math.max(1.42, 1.8 / aspect) * 1.06 * rest.scale, DOWN = rest.lift / innerHeight * 2 * HY;
-  const free = () => { let x, y, n = 0; do { x = rr(-HX, HX); y = rr(-HY - DOWN, HY); n++; } while (rest.lines.some(q => x > q.l && x < q.r && y < q.t && y > q.b) || (Math.abs(x) < W / 2 + .07 && Math.abs(y) < H / 2 + .07) || (n < 60 && bits.some(o => Math.hypot(o.x - x, o.y - y) < .075))); return { x, y }; };
+  const free = () => { let x, y, n = 0; do { x = rr(-HX, HX); y = rr(-HY - DOWN, HY); n++; } while ((Math.abs(x) < W / 2 + .07 && Math.abs(y) < H / 2 + .07) || (n < 60 && bits.some(o => Math.hypot(o.x - x, o.y - y) < .075))); return { x, y }; };
   // the vine on the back, a touch finer than on the front
   { const vine = document.createElementNS('http://www.w3.org/2000/svg', 'path'); vine.setAttribute('d', SWASH[1]); const L = vine.getTotalLength(), laid = [];
     for (let l = 0; l <= L; l += .008) { const q = vine.getPointAtLength(l), x = q.x * .72, y = LOW + .964 + (Math.abs(q.y) - .67) * .62, n = laid.length; if (laid.some((o, i) => Math.hypot(o.x - x, o.y - y) < (i === n - 1 ? .0445 : .036)) || x < -.625 || covered(x, y, .02)) continue; laid.push({ x, y, r: .0152, z: .0152, kind: 'bead' }); }
@@ -429,11 +433,13 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     if (!b) { const twin = onCard[(rnd() * onCard.length) | 0]; b = { clone: 1, kind: w.kind, x: twin.x, y: twin.y, r: 0 }; bits.push(b); } b.to = w; });
   Object.values(pool).flat().forEach(b => { let x, y; do { x = rr(-1.25, 1.25); y = rr(1.03, 1.52); } while (Math.hypot(x, y) > 1.53); y += LOW; b.to = { x, y, r: b.kind !== 'black' && rnd() < .16 && !covered(x, y, .03) ? Math.min(.0085, b.r * .3) : 0, z: .004 }; });
   const extra = clamp((4 * HX * HY - W * H) * 12, 80, 210);
-  for (let i = 0; i < extra; i++) { const { x, y } = free(), kind = ['silver', 'white', 'silver', 'bead', 'red', 'silver', 'bead'][i % 7], r = kind === 'bead' ? rr(.009, .019) : .011 + .032 * Math.pow(rnd(), 2.2); bits.push({ kind, x, y, r, to: { x, y, r, z: .004, stay: 1 } }); }
+  const around = [];                      // the roomiest of a few random spots each time: scattered, but without holes or clumps
+  for (let i = 0; i < extra; i++) { let x = 0, y = 0, far = -1; for (let k = 0; k < 4; k++) { const c = free(), d = Math.min(9, ...around.map(o => Math.hypot(o.x - c.x, o.y - c.y))); if (d > far) { far = d; x = c.x; y = c.y; } } around.push({ x, y }); const kind = ['silver', 'white', 'silver', 'bead', 'red', 'silver', 'bead'][i % 7], r = kind === 'bead' ? rr(.009, .019) : .011 + .032 * Math.pow(rnd(), 2.2); bits.push({ kind, x, y, r, to: { x, y, r, z: .004, stay: 1 } }); }
 
   const flatland = new THREE.Group(); flatland.rotation.x = -Math.PI / 2; flatland.position.set(0, .012, H / 2); stage.add(flatland); flatland.add(hands[1]);
   const sheet = new THREE.Group(); sheet.position.z = THICK / 2 + .005; hands[1].add(sheet);       // the face that sequins and letters lie on
   const meshes = {}, col = new THREE.Color();
+  rest.mark = () => bits.forEach(o => { o.under = !!o.to.stay && rest.lines.some(q => o.x > q.l && o.x < q.r && o.y < q.t && o.y > q.b); }); rest.mark();
   const kinds4 = [['silver', disc, sequinMat(true)(1, .22, 1.15), ['silver']], ['gloss', disc, sequinMat(true)(0, .2, .8), ['red', 'black']], ['enamel', disc, sequinMat(true, true)(.06, .07, .8), ['white']], ['bead', ball, sequinMat(false)(1, .14, 1.7), ['bead']], ['pearl', ball, sequinMat(false)(.35, .06, 1.35), ['pearl']]];
   const build = (n, geo, mat, mine, home) => {
     if (!mine.length) return null;
@@ -529,6 +535,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
       }
       if (rides && (o.on || !back)) { const q = x, c = Math.cos(turnBy), n = Math.sin(turnBy), up = z + THICK / 2; x = q * c + up * n; z = up * c - q * n - THICK / 2; ry += turnBy; }
       if (o.kind === 'silver' && b > 2 && wob(o.ph + 11, Math.floor(t * STEP / 3)) > .4) { tx += .3; ty -= .24; }   // a quick glint
+      if (o.under) size *= 1 - inOut((t - T_RUN - .6) / .9);          // makes way for a letter
       size = Math.max(size * (1 + z * .35), 1e-5);
       M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, 0)), K.setScalar(size)); o.mesh.setMatrixAt(o.i, M); const q = o.kind === 'silver' ? (p.sheep !== undefined && s > FLIP ? .3 : 1) : o.kind === 'bead' || o.kind === 'pearl' ? 0 : .3; o.mesh.fx.setXYZ(o.i, tx * q, ty * q, mask);
     }
@@ -557,9 +564,12 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     hinge.rotation.x = -flapA * Math.PI; hinge.position.y = BACK + .002;
     flap.renderOrder = flapA > .5 ? 2.5 : 5; flapShade.visible = flapA < .5; flapShade.material.opacity = .07 * clamp(1 - flapA * 2.2);
     const shut = 1 - inOut(flapA * 2); flap.material.uniforms.shut.value = pocket.material.uniforms.shut.value = shut; flap.material.uniforms.turn.value = Math.sin(Math.PI * flapA);
-    const pop = clamp(T / .7); seal.visible = pop < 1;
-    seal.position.set(pop * .5, .046 + pop * 1.4, -EH / 2 + fh - .045 + pop * .3);
-    seal.rotation.set(-Math.PI / 2 + pop * 7, pop * 3, 0); seal.scale.setScalar(.215 * (1 - pop * pop) + 1e-5);
+    {                                       // the sticker peels off, catches the wind and flutters right out of the picture
+      const q = clamp((T - .04) / 2.1), up = inOut(q / .3), wind = q * q * (1.5 - .5 * q), sway = inOut(q / .35), half = Math.max(2.2, 1.85 / cam.aspect);
+      seal.visible = q < 1; curl.value = .75 * inOut(q / .12) * (1 - .6 * up) + .38 * sway * Math.sin(q * 15);
+      seal.position.set((half * cam.aspect + .7) * wind + .2 * sway * Math.sin(q * 12), .046 + .85 * up, -EH / 2 + fh - .045 - half * .8 * wind + .17 * sway * Math.sin(q * 12 + 1.9));
+      seal.rotation.set(-Math.PI / 2 + .75 * sway * Math.sin(q * 11 + .4) + 2.4 * wind, .85 * sway * Math.sin(q * 13 + 1.2), -1.7 * wind); seal.scale.setScalar(.215);
+    }
     const sweep = Math.max(0, T - T_RING) * .17; ring.visible = sweep > 0;
     ring.material.uniforms.lead.value = .4 + sweep;
     const loose = 1 - inOut(T / 1.1);
