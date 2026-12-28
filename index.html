@@ -565,9 +565,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     flap.renderOrder = flapA > .5 ? 2.5 : 5; flapShade.visible = flapA < .5; flapShade.material.opacity = .07 * clamp(1 - flapA * 2.2);
     const shut = 1 - inOut(flapA * 2); flap.material.uniforms.shut.value = pocket.material.uniforms.shut.value = shut; flap.material.uniforms.turn.value = Math.sin(Math.PI * flapA);
     {                                       // the sticker peels off, catches the wind and flutters right out of the picture
-      const q = clamp((T - .04) / 2.1), up = inOut(q / .3), wind = q * q * (1.5 - .5 * q), sway = inOut(q / .35), half = Math.max(2.2, 1.85 / cam.aspect);
-      seal.visible = q < 1; curl.value = .75 * inOut(q / .12) * (1 - .6 * up) + .38 * sway * Math.sin(q * 15);
-      seal.position.set((half * cam.aspect + .7) * wind + .2 * sway * Math.sin(q * 12), .046 + .85 * up, -EH / 2 + fh - .045 - half * .8 * wind + .17 * sway * Math.sin(q * 12 + 1.9));
+      const q = clamp((T - .02) / 1.02), up = inOut(q / .3), wind = q * q * (1.5 - .5 * q), sway = inOut(q / .35), half = Math.max(2.2, 1.85 / cam.aspect);
+      seal.visible = q < 1; curl.value = .75 * inOut(q / .12) * (1 - .6 * up) + .38 * sway * Math.sin(q * 12);
+      seal.position.set((half * cam.aspect + .7) * wind + .2 * sway * Math.sin(q * 9), .046 + .85 * up, -EH / 2 + fh - .045 - half * .8 * wind + .17 * sway * Math.sin(q * 9 + 1.9));
       seal.rotation.set(-Math.PI / 2 + .75 * sway * Math.sin(q * 11 + .4) + 2.4 * wind, .85 * sway * Math.sin(q * 13 + 1.2), -1.7 * wind); seal.scale.setScalar(.215);
     }
     const sweep = Math.max(0, T - T_RING) * .17; ring.visible = sweep > 0;
