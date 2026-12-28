@@ -107,7 +107,7 @@ const decor = () => [                     // between the greeting and the sheep,
   ...flower(.8, 1.03, 3, .07, 'silver', 1, 1), ...flower(.6, 1.268, 3, .042, 'black', 1, 1.6), ...flower(.4, 1.312, 3, .033, 'red', 1, .4),   // a rising star: the flower climbs, pearls trail off below and behind it
   ...flower(-1.36, 1.9, 5, .04, 'white', 1), ...flower(1.36, 1.9, 3, .048, 'red', 1),
   ...pearls([[-1.13, 1.95], [1.13, 1.95]]).map(o => ({ ...o, r: .021 })), { x: -1.2, y: 1.97, r: .023, kind: 'silver', z: .012 }, { x: 1.2, y: 1.97, r: .023, kind: 'silver', z: .012 },
-  { x: -1.43, y: 1.73, r: .026, kind: 'red', z: .012 }, { x: 1.43, y: 1.73, r: .026, kind: 'red', z: .012 },
+  { x: -1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }, { x: 1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 },
   ...pearls([[0.308, 1.2690, 0.0255], [0.246, 1.2410, 0.0215], [0.192, 1.2200, 0.018], [0.145, 1.2050, 0.015], [0.104, 1.1940, 0.0125], [0.068, 1.1870, 0.0105], [0.035, 1.1830, 0.0085], [0.005, 1.1810, 0.007], [-0.023, 1.1810, 0.0055]])]
   .map(o => ({ ...o, y: o.y + LOW + (o.y > 1.7 ? 0 : -.006) }));
 const VINE = { r: .0152, gap: .0445 };     // one bead size and spacing for the vine and the fence
@@ -149,7 +149,7 @@ const frontFlowers = number => {
       out.push({ x, y, r, kind: 'pearl', z: r + .003 }); trails.push([x, y, t]); l += .013 + r * 1.95;
     } }
   const put = (x, y, r, kind, gap, far) => { if (Math.abs(x) < 1.44 && Math.abs(y) < .97 && clear(x, y, r, gap) && number.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + far)) { out.push({ x, y, r, kind, z: kind === 'bead' || kind === 'pearl' ? r + .002 : .012 }); return 1; } return 0; };
-  const bright = ['silver', 'white', 'bead', 'red', 'silver', 'bead', 'red', 'silver'];      // no loose black ones: on the red they read as specks of dirt
+  const bright = ['silver', 'white', 'bead', 'pearl', 'silver', 'bead', 'white', 'silver'];      // no loose black or red ones: on the red card they read as specks
   for (let i = 0, n = 0; i < 16 && n < 3000; n++) i += put(rr(-1.42, 1.42), rr(-.95, .95), rr(.011, .018), bright[i % 8], .06, .09);          // a few bright stars
   for (const [x, y, t] of trails) for (let i = 0; i < 2; i++) put(x + rr(-.075, .075) * (.4 + t), y + rr(-.075, .075) * (.4 + t), rr(.0035, .006), 'bead', .006, .03);   // sparks shed by the tails
   for (let i = 0, n = 0; i < 130 && n < 6000; n++) i += put(rr(-1.44, 1.44), rr(-.96, .96), .0032 + .006 * Math.pow(rnd(), 3), 'bead', .012, .035);                        // star dust
