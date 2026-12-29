@@ -408,7 +408,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float curl;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal-vec3((position.x+position.y)*curl,(position.x+position.y)*curl,0.)*sign(normal.z));')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=curl*.5*(position.x+position.y)*(position.x+position.y);'); };
 
-  const tint = { silver: ['#f1f3f8', '#dfe3ec', '#cfd6e4'], white: ['#e2e3e9', '#e6e6eb', '#dcdee6'], red: ['#c40318', '#a80014', '#d80a22'], black: ['#020203', '#050506'], bead: ['#ffffff', '#e8ebf2'], pearl: ['#dcdde2', '#d3d5db'] };
+  const tint = { silver: ['#f1f3f8', '#dfe3ec', '#cfd6e4'], white: ['#ffffff', '#fbfbfd', '#f6f7fa'], red: ['#c40318', '#a80014', '#d80a22'], black: ['#020203', '#050506'], bead: ['#ffffff', '#e8ebf2'], pearl: ['#dcdde2', '#d3d5db'] };
   seed = -1754318249;                       // keeps the number's colours the same from edit to edit
   // the one big bang: narrow at the envelope's mouth, as wide as the screen at the top
   const BANG = T_BURST + .03, LIP = EH / 2 - .1, RISE = 2.75, FAN = clamp(Math.max(2.2, 1.85 * innerHeight / innerWidth) * innerWidth / innerHeight * 1.3, 2.7, 4.4);
@@ -466,7 +466,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     } }
   const meshes = {}, col = new THREE.Color();
   rest.mark = () => [...bits, ...spill].forEach(o => { o.under = (!o.to || !!o.to.stay) && rest.lines.some(q => o.x > q.l && o.x < q.r && o.y < q.t && o.y > q.b); }); rest.mark();
-  const kinds4 = [['silver', disc, sequinMat(true)(1, .22, 1.15), ['silver']], ['gloss', disc, sequinMat(true)(0, .2, .8), ['red', 'black']], ['enamel', disc, sequinMat(true, true)(.06, .07, .8), ['white']], ['bead', ball, sequinMat(false)(1, .14, 1.7), ['bead']], ['pearl', ball, sequinMat(false)(.35, .06, 1.35), ['pearl']]];
+  const kinds4 = [['silver', disc, sequinMat(true)(1, .22, 1.15), ['silver']], ['gloss', disc, sequinMat(true)(0, .2, .8), ['red', 'black']], ['enamel', disc, sequinMat(true)(.42, .22, 1.14), ['white']], ['bead', ball, sequinMat(false)(1, .14, 1.7), ['bead']], ['pearl', ball, sequinMat(false)(.35, .06, 1.35), ['pearl']]];
   const build = (n, geo, mat, mine, home) => {
     if (!mine.length) return null;
     const m = new THREE.InstancedMesh(geo, mat, mine.length);
@@ -486,7 +486,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     for (const [n, geo, mat, kinds] of kinds4) {
       const mine = bits.filter(b => b.on && !b.clone && kinds.includes(b.kind)); if (!mine.length) continue;
       const m = new THREE.InstancedMesh(geo.clone(), mat, mine.length), fx = new Float32Array(mine.length * 3);
-      mine.forEach((b, i) => { m.setMatrixAt(i, m4.makeScale(b.r, b.r, b.r).setPosition(b.x, b.y, b.lift)); m.setColorAt(i, c.set(tint[b.kind][i % tint[b.kind].length])); const q = b.kind === 'silver' ? 1 : .3; if (geo === disc) { fx[i * 3] = b.tx * q; fx[i * 3 + 1] = b.ty * q; } });
+      mine.forEach((b, i) => { m.setMatrixAt(i, m4.makeScale(b.r, b.r, b.r).setPosition(b.x, b.y, b.lift)); m.setColorAt(i, c.set(tint[b.kind][i % tint[b.kind].length])); const q = b.kind === 'silver' ? 1 : b.kind === 'white' ? .7 : .3; if (geo === disc) { fx[i * 3] = b.tx * q; fx[i * 3 + 1] = b.ty * q; } });
       m.geometry.setAttribute('fx', new THREE.InstancedBufferAttribute(fx, 3)); m.castShadow = true; m.frustumCulled = false; m.renderOrder = 4; m.userData.mine = mine; keepsake.add(m);
     } }
 
@@ -679,10 +679,10 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
       }
       if (o.shy && back && s < FLIP * .5 + .01) size = 0;
       if (rides && (o.on || !back)) { const q = x, c = Math.cos(turnBy), n = Math.sin(turnBy), up = z + THICK / 2; x = q * c + up * n; z = up * c - q * n - THICK / 2; ry += turnBy; }
-      if (o.kind === 'silver' && b > 2 && wob(o.ph + 11, Math.floor(t * STEP / 3)) > .4) { tx += .3; ty -= .24; }   // a quick glint
+      if ((o.kind === 'silver' || o.kind === 'white' && p.sheep === undefined) && b > 2 && wob(o.ph + 11, Math.floor(t * STEP / 3)) > .4) { tx += .3; ty -= .24; }   // a quick glint
       if (o.under) size *= 1 - inOut((t - T_RUN - .6) / .9);          // makes way for a letter
       size = Math.max(size * (1 + z * .35), 1e-5);
-      M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, 0)), K.setScalar(size)); o.mesh.setMatrixAt(o.i, M); const q = o.kind === 'silver' ? (p.sheep !== undefined && s > FLIP ? .3 : 1) : o.kind === 'bead' || o.kind === 'pearl' ? 0 : .3; o.mesh.fx.setXYZ(o.i, tx * q, ty * q, mask);
+      M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, 0)), K.setScalar(size)); o.mesh.setMatrixAt(o.i, M); const q = o.kind === 'silver' ? (p.sheep !== undefined && s > FLIP ? .3 : 1) : o.kind === 'bead' || o.kind === 'pearl' ? 0 : o.kind === 'white' && p.sheep === undefined ? .7 : .3; o.mesh.fx.setXYZ(o.i, tx * q, ty * q, mask);
     }
     for (const n in meshes) meshes[n].instanceMatrix.needsUpdate = meshes[n].fx.needsUpdate = true;
   };
@@ -690,7 +690,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   let glintKey = null; const twinkle = T => {       // the kept front glitters like the back: same steps, same quick glints
     const frame = Math.floor(T * STEP), f = frame >> 1, g = Math.floor(frame / 3); if (f + g / 1e6 === glintKey) return; glintKey = f + g / 1e6;
     for (const m of keepsake.children) { const mine = m.userData.mine, fx = m.geometry.attributes.fx; if (mine[0].kind === 'bead' || mine[0].kind === 'pearl') continue;
-      mine.forEach((o, i) => { const q = o.kind === 'silver' ? 1 : .3, on = q === 1 && wob(o.ph + 11, g) > .4 ? 1 : 0; fx.setXY(i, (o.tx + wob(o.ph + 3, f) * .12 + .3 * on) * q, (o.ty + wob(o.ph + 5, f) * .12 - .24 * on) * q); }); fx.needsUpdate = true; } };
+      mine.forEach((o, i) => { const q = o.kind === 'silver' ? 1 : o.kind === 'white' ? .7 : .3, on = q > .3 && wob(o.ph + 11, g) > .4 ? 1 : 0; fx.setXY(i, (o.tx + wob(o.ph + 3, f) * .12 + .3 * on) * q, (o.ty + wob(o.ph + 5, f) * .12 - .24 * on) * q); }); fx.needsUpdate = true; } };
   const frameView = (near, close, words) => {
     cam.fov = lerp(9, 26, near); let d = lerp(Math.max(2.2, 1.85 / cam.aspect), Math.max(1.42, 1.8 / cam.aspect), close) / Math.tan(cam.fov * Math.PI / 360);
     d *= lerp(1, rest.scale, words); const h = innerHeight, lift = rest.lift * words;      // once the card rests it makes room for the words
