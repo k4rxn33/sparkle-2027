@@ -40,9 +40,9 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 #open span{position:absolute;left:0;right:0;top:75%;font:400 var(--read)/1.5 'proxima-nova-hangeul','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#fff}
 #open:focus-visible{outline:2px solid #fff;outline-offset:-10px}
 #wish,#hint{position:fixed;z-index:2;left:0;right:0;margin:0;padding:0 14px;text-align:center;font:400 var(--read)/1.5 'proxima-nova-hangeul','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .8s}
-#wish{bottom:max(12px,env(safe-area-inset-bottom))}
+#wish{bottom:max(3px,env(safe-area-inset-bottom))}
 #wish p{margin:0}#wish p+p{margin-top:.5em}
-#wish .by{margin-top:calc(.7em + 11px);font-size:calc(var(--read)*.78);letter-spacing:.02em;color:#ffffffb3}
+#wish .by{margin-top:calc(.7em + 20px);font-size:calc(var(--read)*.78);letter-spacing:.02em;color:#ffffffb3}
 #wish a{visibility:hidden;padding:7px 14px;color:inherit;text-decoration:underline;text-decoration-color:#ffffff66;text-underline-offset:3px}#wish.on a{visibility:visible;pointer-events:auto}#wish a:hover{color:#fff}#wish a:focus-visible{outline:1px solid #fff;border-radius:6px}
 #hint{top:70%;font-size:calc(var(--read)*.78);letter-spacing:.02em;color:#ffffffb3}
 #wish.on,#hint.on{opacity:1;transition-delay:1.5s}
@@ -55,7 +55,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 <canvas id="c" role="img" aria-label="A vellum envelope opens, a glassy red postcard slides out, sequins form 2027, then the card flips and they turn into sheep jumping over a beaded fence. Happy New Year! May Your 2027 Be Full of Sparkle!"></canvas>
 <button id="open" aria-label="Open the envelope"><span lang="ko">눌러서 카드 열어보기</span></button>
 <p id="hint" lang="ko">눌러서 카드 뒤집어보기</p>
-<div id="wish"><p lang="en">Happy New Year!<br>May Your 2027 Be Full of Sparkle!</p><p lang="ko">새해 복 많이 받으세요!<br>2027년은 반짝이는 일들로 가득하길 바랍니다!</p><p class="by" lang="en"><a href="https://www.instagram.com/k4rxn33/" target="_blank" rel="noopener" aria-label="© 2027 Karen S. Lee, Instagram">© 2027 Karen S. Lee</a></p></div>
+<div id="wish"><p lang="en">Happy New Year!<br>May Your 2027 Be Full of Sparkle!</p><p lang="ko">새해 복 많이 받으세요!<br>올해는 반짝이는 일들로 가득하길 바랍니다!</p><p class="by" lang="en"><a href="https://www.instagram.com/k4rxn33/" target="_blank" rel="noopener" aria-label="© 2027 Karen S. Lee, Instagram">© 2027 Karen S. Lee</a></p></div>
 <p id="plain" hidden>Happy New Year!<br>May Your 2027 Be Full of Sparkle!</p>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
@@ -426,7 +426,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const w = innerWidth, h = innerHeight, full = h * H / (2 * Math.max(1.42, 1.8 / (w / h))), hint = $('hint'), wish = $('wish'), gap = 12;
     const below = gap + hint.offsetHeight + 14 + h - wish.offsetTop, tall = Math.min(full, Math.max(110, h - below - 18)); const block = tall + gap + hint.offsetHeight; rest.lift = Math.max(0, below - (h - tall) / 2, .75 * (h / 2 - (wish.offsetTop - block) / 2 - tall / 2)); rest.scale = full / tall;
     const mid = h / 2 - rest.lift, u = H / tall; const line = Math.max(mid + tall / 2 + gap, h / 2 + h * (H + .14) / (4 * Math.max(2.2, 1.85 / (w / h))) + 10);
-    $('open').firstElementChild.style.top = Math.min(line + Math.max(12, h * .028), h - 40) + 'px'; hint.style.top = Math.min(mid + tall / 2 + gap, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // both instructions sit right under the envelope and the card
+    $('open').firstElementChild.style.top = Math.min(line + Math.max(4, h * .009), h - 40) + 'px'; hint.style.top = Math.min(mid + tall / 2 + gap, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // both instructions sit right under the envelope and the card
     rest.lines = [hint, ...wish.children].flatMap(p => { const g = document.createRange(); g.selectNodeContents(p); return [...g.getClientRects()]; }).map(q => ({ l: (q.left - w / 2 - 5) * u, r: (q.right - w / 2 + 5) * u, t: (mid - q.top + 4) * u, b: (mid - q.bottom - 4) * u }));      // so that no sequin lies on a letter
     rest.mark?.();
   };
