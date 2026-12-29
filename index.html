@@ -209,6 +209,8 @@ const frontFlowers = number => {
   const bright = ['silver', 'white', 'bead', 'pearl', 'silver', 'bead', 'white', 'silver'];      // no loose black or red ones: on the red card they read as specks
   for (let i = 0, n = 0; i < 16 && n < 3000; n++) i += put(rr(-1.42, 1.42), rr(-.95, .95), rr(.011, .018), bright[i % 8], .06, .09);          // a few bright stars
   for (let i = 0, n = 0; i < 130 && n < 6000; n++) i += put(rr(-1.44, 1.44), rr(-.96, .96), .0032 + .006 * Math.pow(rnd(), 3), 'bead', .012, .035);                        // star dust
+  // where the traces of the fireworks come to rest, set by hand so that each keeps the same breathing room from flowers, threads and number: x, y, angle
+  [[0.417, 0.464, -2.62], [1.219, 0.457, 0.01], [0.402, 0.81, -3.08], [0.47, 0.59, 3.07], [0.254, 0.404, -2.67], [-0.651, -0.319, 2.33], [-0.896, -0.895, -2.62], [-0.83, -0.394, 1.61], [-0.861, -0.529, 2.7], [-0.099, -0.596, 0.2], [-0.177, -0.754, 0.24], [-0.885, 0.842, 1.95], [-0.365, 0.846, 0.96], [-0.881, 0.5, 0.75], [-0.563, 0.896, 1.46], [-0.757, 0.785, 2.48], [0.945, -0.868, -0.74], [0.388, -0.906, 0.52], [0.398, -0.498, 3.12], [0.464, -0.747, -2.86]].forEach(([x, y, a], i) => { if (SKY.fallen[i]) Object.assign(SKY.fallen[i], { x, y, a }); });
   return out;
 };
 const SWASH = [
