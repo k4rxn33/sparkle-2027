@@ -105,8 +105,7 @@ const pearls = pts => pts.map(([x, y, r], i) => ({ x, y, r: r || (i % 3 ? .026 :
 const decor = () => [                     // between the greeting and the sheep, measured from the card's lower edge
   ...flower(-.72, 1.14, 5, .078, 'white', 3, .3), ...flower(-.4, 1.3, 5, .036, 'black', 1), 
   ...flower(.8, 1.03, 3, .07, 'silver', 1, 1),
-  ...sprig({ r: .0118, br: .0145, head: [.392, 1.362, .031, 1.2, 'red'], buds: [[.142, 1.352, 1.75], [.418, 1.228, .1]],
-    stems: [[[-.03, 1.176], [.09, 1.184], [.21, 1.222], [.31, 1.278], [.362, 1.32]], [[.15, 1.2], [.135, 1.262], [.147, 1.324]], [[.262, 1.247], [.33, 1.225], [.388, 1.226]]] }),
+  ...twig(.02, 1.232, 74, 'red', 1.22),
   ...flower(-1.36, 1.9, 5, .04, 'white', 1), ...flower(1.36, 1.9, 3, .048, 'red', 1),
   ...pearls([[-1.13, 1.95], [1.13, 1.95]]).map(o => ({ ...o, r: .021 })), { x: -1.2, y: 1.97, r: .023, kind: 'silver', z: .012 }, { x: 1.2, y: 1.97, r: .023, kind: 'silver', z: .012 },
   { x: -1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }, { x: 1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }]
@@ -124,6 +123,12 @@ const sprig = ({ stems, r, head: [hx, hy, pr, turn, kind], buds, br }, out = [])
   for (const [x, y, a] of buds) for (const [d, k] of [[-.75, 1], [.75, 1], [0, .88]]) { const u = d ? 0 : 1.75 * br; out.push({ x: x + Math.cos(a - 1.5708) * d * 1.5 * br + Math.cos(a) * u, y: y + Math.sin(a - 1.5708) * d * 1.5 * br + Math.sin(a) * u, r: br * k, kind: 'silver', z: .012 }); }
   return out;
 };
+// one small twig, drawn upright with its shoots held close to the stem; every sprig is this one, set down at x, y, leaning by `lean` degrees, `flip` for its mirror image
+const twig = (x, y, lean, kind, k = 1, flip = 1) => {
+  const a = lean * Math.PI / 180, at = ([u, v]) => [x + k * (u * flip * Math.cos(a) + v * Math.sin(a)), y + k * (v * Math.cos(a) - u * flip * Math.sin(a))], up = t => Math.PI / 2 - a + t * flip;
+  return sprig({ r: .0102 * k, br: .0125 * k, head: [...at([-.004, .262]), .0285 * k, up(0), kind], buds: [[...at([-.047, .137]), up(.12)], [...at([.05, .166]), up(-.1)]],
+    stems: [[[-.012, 0], [.006, .06], [.009, .13], [.003, .222]], [[.004, .052], [-.031, .078], [-.045, .122]], [[.008, .088], [.039, .11], [.048, .151]]].map(q => q.map(at)) });
+};
 const VINE = { r: .0152, gap: .0445 };     // one bead size and spacing for the vine and the fence
 const fenceBeads = () => {
   const out = [], q = VINE.gap * .93, add = (i, k) => out.push({ x: i * q, h: .016 + k * q, r: VINE.r, z: .118, kind: 'bead', fence: 1 });
@@ -140,6 +145,8 @@ const FRONT = [
   [-1.361, -0.106, 3, 0.026, 'red', 1, 1.66],
   [-1.370, -0.373, 5, 0.021, 'black', 1, 0.84],
   [0.891, 0.860, 3, 0.02, 'white', 1, 1.3],
+  [-0.205, 0.800, 3, 0.021, 'white', 1, 0.5], [0.285, 0.870, 5, 0.0165, 'black', 1, 0.3], [0.265, 0.560, 3, 0.0175, 'white', 1, 1.1],       // tiny ones keeping the twigs company
+  [1.140, 0.095, 3, 0.0175, 'white', 1, 1.5], [1.405, 0.205, 3, 0.0195, 'white', 1, 0.7], [1.195, -0.335, 5, 0.0145, 'black', 1, 0.5],
   [0.085, -0.475, 3, 0.028, 'red', 1, 1.65]];
 // folded petals: x, y, reach, then the layers from the bottom up: [petals, length, width, finish, turn]; last the bead in the middle
 const PETALS = [
@@ -150,23 +157,13 @@ const PETALS = [
 const PETALS_BACK = [                    // the layered flower again, in reds, beside the big white one on the back
   [-.996, LOW + .957, .12, [[5, .12, .98, 'redclear', .75], [5, .095, .92, 'redsatin', .75], [5, .056, .9, 'redmirror', 1.38]], .0152],
   [.6, LOW + 1.262, .094, [[6, .094, .72, 'ink', .35]], .0145]];
-const METEORS = [                        // flower at the head, where the tail begins, how far it bows; every one climbs, ever steeper, for a rising year
-  { head: [.3, .825, 3, .037, 'red', 1, .2], end: [-.24, .485], bow: .075 }];
 const BURSTS = [[.765, .665, .343, 58, 4.2], [-.53, -.685, .36, 54, 4.75], [-.59, .655, .25, 34, 5.2], [.66, -.69, .23, 30, 5.55]];     // x, y, reach, threads, when it goes off
 const SKY = { threads: [], tubes: [], seeds: [], rings: [], loops: [], marks: [] };       // filled in below: each piece knows its burst, its angle and how far out it sits
 const frontFlowers = number => {
   const out = FRONT.flatMap(([x, y, n, r, kind, beads, turn, up = 0]) => flower(x, y, n, r, kind, beads, turn).map(o => ({ ...o, z: o.z + up })));
-  out.push(...sprig({ r: .0105, br: .0135, head: [-1.249, .298, .029, 1.571, 'white'], buds: [[-1.364, .247, 1.62]], stems: [[[-1.395, .06], [-1.345, .1], [-1.29, .155], [-1.255, .225], [-1.25, .262]], [[-1.318, .128], [-1.352, .17], [-1.362, .222]]] }));
-  out.push(...sprig({ r: .0112, br: .0145, head: [1.268, .128, .033, 1.35, 'white'], buds: [[1.163, .052, 1.62], [1.352, .034, 1.1]],
-    stems: [[[.945, -.32], [1.05, -.255], [1.155, -.155], [1.232, -.03], [1.258, .07]], [[1.138, -.173], [1.136, -.09], [1.158, .025]], [[1.206, -.08], [1.285, -.06], [1.339, .01]]] }));
-  const keep = PETALS.map(([x, y, r]) => ({ x, y, r })), clear = (x, y, r, gap) => out.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap) && keep.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap) && SKY.marks.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + .004), trails = [];
-  for (const { head, end, bow } of METEORS) {
-    out.push(...flower(...head));
-    const [x0, y0, , r0] = head, dx = end[0] - x0, dy = end[1] - y0, L = Math.hypot(dx, dy);
-    for (let l = r0 * 2.25 + .022; l < L;) {
-      const t = l / L, r = .0068 + .0142 * Math.pow(1 - t, 1.35), b = 4 * t * (1 - t) * bow, x = x0 + dx * t - dy / L * b, y = y0 + dy * t + dx / L * b;
-      out.push({ x, y, r, kind: 'pearl', z: r + .003 }); trails.push([x, y, t]); l += .013 + r * 1.95;
-    } }
+  // four twigs, each leaning 18 degrees further than the one before
+  out.push(...twig(1.292, -.215, -6, 'red', 1, -1), ...twig(1.035, -.35, 12, 'white'), ...twig(-1.392, .05, 30, 'white', 1, -1), ...twig(-.075, .585, 48, 'red'));
+  const keep = PETALS.map(([x, y, r]) => ({ x, y, r })), clear = (x, y, r, gap) => out.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap) && keep.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap) && SKY.marks.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + .004);
   // the fireworks: metal threads of every length from one knot, with bugle beads, seed beads and pierced sequins strung on them; a thread stops short of anything in its way
   const solid = [...number, ...out, ...keep];
   BURSTS.forEach(([cx, cy, reach, n, at], b) => {
@@ -189,7 +186,6 @@ const frontFlowers = number => {
   const put = (x, y, r, kind, gap, far) => { if (Math.abs(x) < 1.44 && Math.abs(y) < .97 && clear(x, y, r, gap) && number.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + far)) { out.push({ x, y, r, kind, z: kind === 'bead' || kind === 'pearl' ? r + .002 : .012 }); return 1; } return 0; };
   const bright = ['silver', 'white', 'bead', 'pearl', 'silver', 'bead', 'white', 'silver'];      // no loose black or red ones: on the red card they read as specks
   for (let i = 0, n = 0; i < 16 && n < 3000; n++) i += put(rr(-1.42, 1.42), rr(-.95, .95), rr(.011, .018), bright[i % 8], .06, .09);          // a few bright stars
-  for (const [x, y, t] of trails) for (let i = 0; i < 2; i++) put(x + rr(-.075, .075) * (.4 + t), y + rr(-.075, .075) * (.4 + t), rr(.0035, .006), 'bead', .006, .03);   // sparks shed by the tails
   for (let i = 0, n = 0; i < 130 && n < 6000; n++) i += put(rr(-1.44, 1.44), rr(-.96, .96), .0032 + .006 * Math.pow(rnd(), 3), 'bead', .012, .035);                        // star dust
   return out;
 };
