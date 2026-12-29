@@ -62,7 +62,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 {
 // ---- timeline, in seconds after the tap ----
 const T_FLAP = .12, T_BURST = 1, T_OUT = .68, T_AWAY = 1.72,        // the flap opens, the card shoots up, and the confetti goes off as its edge clears the envelope
-      T_FORMED = 4.05, T_FLIP = T_FORMED + 3, FLIP = 1.35, T_FENCE = T_FLIP + 1.6,
+      T_FORMED = 3.45, T_FLIP = T_FORMED + 3, FLIP = 1.35, T_FENCE = T_FLIP + 1.6,
       T_RUN = T_FLIP + 3.3, T_RING = T_RUN;       // the greeting sets off with the sheep
 const STEP = 11;                       // stop-motion frames per second
 
@@ -174,7 +174,7 @@ const PETALS = [
 const PETALS_BACK = [                    // the layered flower again, in reds, beside the big white one on the back
   [-.988, LOW + .962, .106, [[5, .106, .98, 'redclear', .75], [5, .084, .92, 'redsatin', .75], [5, .0495, .9, 'redmirror', 1.38]], .0134],
   [.6, LOW + 1.262, .094, [[6, .094, .72, 'ink', .35]], .0145]];
-const BURSTS = [[.765, .665, .343, 58, 4.2], [-.53, -.685, .36, 54, 4.2], [-.59, .655, .25, 34, 4.2], [.66, -.69, .23, 30, 4.2]];     // x, y, reach, threads, when it goes off
+const BURSTS = [[.765, .665, .343, 58, 3.6], [-.53, -.685, .36, 54, 3.6], [-.59, .655, .25, 34, 3.6], [.66, -.69, .23, 30, 3.6]];     // x, y, reach, threads, when it goes off
 const SKY = { threads: [], tubes: [], seeds: [], rings: [], loops: [], marks: [], fallen: [] };       // filled in below: each piece knows its burst, its angle and how far out it sits
 const frontFlowers = number => {
   const out = FRONT.flatMap(([x, y, n, r, kind, beads, turn, up = 0]) => flower(x, y, n, r, kind, beads, turn).map(o => ({ ...o, z: o.z + up })));
@@ -421,7 +421,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const w = innerWidth, h = innerHeight, full = h * H / (2 * Math.max(1.42, 1.8 / (w / h))), hint = $('hint'), wish = $('wish'), gap = 12;
     const below = gap + hint.offsetHeight + 14 + h - wish.offsetTop, tall = Math.min(full, Math.max(110, h - below - 18)); rest.lift = Math.max(0, below - (h - tall) / 2); rest.scale = full / tall;
     const mid = h / 2 - rest.lift, u = H / tall; const line = Math.max(mid + tall / 2 + gap, h / 2 + h * (H + .14) / (4 * Math.max(2.2, 1.85 / (w / h))) + 10);
-    $('open').firstElementChild.style.top = line + 'px'; hint.style.top = Math.min(line, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // both instructions sit right under the envelope and the card
+    $('open').firstElementChild.style.top = Math.min(line + Math.max(12, h * .028), h - 40) + 'px'; hint.style.top = Math.min(line, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // both instructions sit right under the envelope and the card
     rest.lines = [hint, ...wish.children].flatMap(p => { const g = document.createRange(); g.selectNodeContents(p); return [...g.getClientRects()]; }).map(q => ({ l: (q.left - w / 2 - 5) * u, r: (q.right - w / 2 + 5) * u, t: (mid - q.top + 4) * u, b: (mid - q.bottom - 4) * u }));      // so that no sequin lies on a letter
     rest.mark?.();
   };
@@ -471,7 +471,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   bits.forEach(b => {
     const a = rr(0, 6.283), out = Math.pow(rnd(), .55) * 6.2;
     Object.assign(b, { on: Math.abs(b.x) < W / 2 && Math.abs(b.y) < H / 2, delay: rnd(), vx: Math.cos(a) * out * .5, vy: out * (.12 + Math.sin(a) * (a < Math.PI ? .64 * TALLER : .3)), vz: rr(1, 5), ph: rr(0, 6.3), sp: rr(3, 9), tx: rr(-.17, .17), ty: rr(-.17, .17), sx: rr(-1, 1), sy: rr(-1, 1), noise: rnd(), lift: b.kind === 'bead' || b.kind === 'pearl' ? b.r + .012 : rr(.009, .03) });
-    if (b.z) b.lift = b.z; b.low = !b.on && b.y < -H / 2 + .1;
+    if (b.z) b.lift = b.z; b.low = !b.on && (b.y < -H / 2 + .1 || b.y > H / 2 + .25);
   });
   // a still copy of the number stays on the front, for whoever turns the card back
   const keepsake = new THREE.Group(); keepsake.position.z = THICK / 2 + .005; keepsake.visible = false; turn.add(keepsake);
@@ -580,7 +580,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const nestle = m => { const q = m.clone(); q.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 over=projectionMatrix*(mvPosition+vec4((modelViewMatrix*vec4(0.,0.,.036,0.)).xyz,0.));gl_Position.z=over.z/over.w*gl_Position.w;'); }; q.customProgramCacheKey = () => 'nestle'; return q; };
     finish.flatclear = finish.clear;       // lies flat on the card, under everything
     for (const k of ['clear']) finish['low' + k] = [finish[k][0], nestle(finish[k][1]), finish[k][2]];
-    for (const [plants, start] of [[PETALS, 2.95], [PETALS_BACK, T_FLIP + 1.75]]) { if (plants === PETALS_BACK) { host = rear; bank = rearPieces; }
+    for (const [plants, start] of [[PETALS, 2.35], [PETALS_BACK, T_FLIP + 1.75]]) { if (plants === PETALS_BACK) { host = rear; bank = rearPieces; }
     const leaves = {}, hearts = [], lowly = [];
     plants.forEach(([x, y, , layers, bead, up = 0], f) => { const rise = up ? .008 : .02, into = up ? lowly : hearts; const at = start + f * .16; layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: kind === 'flatclear' ? .0015 + i * .0003 : up + .004 + k * rise + (i % 2) * .0035 + i * .0004, at: at + k * .14 + i * .025, tint: finish[kind][2] }); });
       if (bead) into.push({ x, y, r: bead, z: up + layers.length * rise + bead * .75, at: at + .4 }); for (let i = 0; bead && i < 6; i++) into.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * rise + bead * .5, at: at + .45 }); });
@@ -588,9 +588,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(0, 0, o.a)), K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * (f === 'flatclear' ? .02 : .55) * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; }
     if (plants === PETALS) {                  // a couture flower: silver paillettes built up by hand, with beads stitched on
       const X = 1.150, Y = -.622, coins = [], canes = [], gems = [], S = ['#ffffff', '#eef1f7', '#e2e7f0', '#f7f9fc', '#e9edf4'];
-      const coin = (a, d, l, w, z, k, turn = a, dip = .1) => coins.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, a: turn, l, w, z, rx: 1.9 * dip * Math.sin(k * 2.4 + 1), ry: 1.9 * dip * Math.cos(k * 3.7), tint: S[k % 5], at: 3.35 + k * .035 });
-      const cane = (a, d, off, h, r, z, skew, k) => canes.push({ x: X + Math.cos(a) * d - Math.sin(a) * off, y: Y + Math.sin(a) * d + Math.cos(a) * off, a: a + skew, h, r, z, tint: ['#ffffff', '#aab2c4', '#e4e8f0'][(k + 30) % 3], at: 3.7 + k * .02 });
-      const gem = (a, d, r, z) => gems.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, r, z, at: 3.95 });
+      const coin = (a, d, l, w, z, k, turn = a, dip = .1) => coins.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, a: turn, l, w, z, rx: 1.9 * dip * Math.sin(k * 2.4 + 1), ry: 1.9 * dip * Math.cos(k * 3.7), tint: S[k % 5], at: 2.75 + k * .035 });
+      const cane = (a, d, off, h, r, z, skew, k) => canes.push({ x: X + Math.cos(a) * d - Math.sin(a) * off, y: Y + Math.sin(a) * d + Math.cos(a) * off, a: a + skew, h, r, z, tint: ['#ffffff', '#aab2c4', '#e4e8f0'][(k + 30) % 3], at: 3.1 + k * .02 });
+      const gem = (a, d, r, z) => gems.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, r, z, at: 3.35 });
       for (let i = 0; i < 5; i++) { const a = 1.571 + (i + .5) * 1.2566; coin(a, .14, .11, .11, .003 + [0, 1, 0, 1, 2][i] * .0088, i); }
       for (let i = 0; i < 5; i++) { const a = 1.571 + i * 1.2566; coin(a, .109, .083, .048, .03 + (i % 2) * .002, i + 5); cane(a, .083, 0, .042, .0112, .044, 0, 10 + i * 3); }
       gem(0, 0, .034, .046);
@@ -608,31 +608,29 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   }
   let skyKey = null, rearKey = null; const placeSky = T => {
     const u = Math.min(T, T_FLIP + 4); rear.visible = T > T_FLIP + 1.7; if (u !== rearKey && rear.visible) { rearKey = u; for (const { m, list, pose } of rearPieces) { list.forEach((o, i) => m.setMatrixAt(i, pose(o, u))); m.instanceMatrix.needsUpdate = true; } }
-    const t = Math.min(T, T_FLIP); sky.visible = T > 2.9; for (const m of flashes) { const e = t - m.userData.at; m.visible = e > 0 && e < 1.2; m.material.uniforms.e.value = e; } if (t === skyKey || !sky.visible) return; skyKey = t; for (const { m, list, pose } of pieces) { list.forEach((o, i) => m.setMatrixAt(i, pose(o, t))); m.instanceMatrix.needsUpdate = true; } };
+    const t = Math.min(T, T_FLIP); sky.visible = T > 2.3; for (const m of flashes) { const e = t - m.userData.at; m.visible = e > 0 && e < 1.2; m.material.uniforms.e.value = e; } if (t === skyKey || !sky.visible) return; skyKey = t; for (const { m, list, pose } of pieces) { list.forEach((o, i) => m.setMatrixAt(i, pose(o, t))); m.instanceMatrix.needsUpdate = true; } };
   let spillKey = null; const heaps = [1, 0].map(is => { const list = spill.filter(o => !!is === o.tube), m = new THREE.InstancedMesh(is ? new THREE.CylinderGeometry(1, 1, 2, 12, 1, false).rotateZ(-Math.PI / 2) : disc, is ? shiny(.55, .1, 1.5) : shiny(.75, .16, 1.3), Math.max(1, list.length));
     m.count = list.length; m.frustumCulled = false; m.renderOrder = 4; list.forEach((o, i) => m.setColorAt(i, col.set(o.tint))); flatland.add(m); return { m, list }; });
-  const placeSpill = T => { const t = clamp(T, 4, T_RUN + 1.6); for (const { m } of heaps) m.visible = T > 4.2; if (t === spillKey) return; spillKey = t; const away = 1 - inOut((t - T_RUN - .6) / .9);
+  const placeSpill = T => { const t = clamp(T, 3.4, T_RUN + 1.6); for (const { m } of heaps) m.visible = T > 3.6; if (t === spillKey) return; spillKey = t; const away = 1 - inOut((t - T_RUN - .6) / .9);
     for (const { m, list } of heaps) { list.forEach((o, i) => { const q = clamp((t - o.at) / o.life), left = 1 - q, g = 1 - Math.pow(left, 2.2), up = 4 * q * left * o.up, k = q <= 0 ? 1e-5 : Math.max(1e-5, o.r * Math.min(1, q * 14) * (1 + .9 * up) * (o.under ? away : 1)), w = o.tube ? k * .27 : k;
       m.setMatrixAt(i, M.compose(P.set(lerp(o.cx, o.x, g), lerp(o.cy, o.y, g), .004 + (o.tube ? o.r * .27 : 0) + up + .05 * left), Q.setFromEuler(E.set(o.tube ? 0 : o.tx + o.spin * left, o.tube ? .5 * Math.sin(o.spin * left) : o.ty + o.spin * .6 * left, o.a + o.spin * left)), K.set(k, w, o.tube ? w : k))); }); m.instanceMatrix.needsUpdate = true; } };
   const flipAngle = T => Math.PI * cubic((T - T_FLIP) / FLIP);
   const placeSequins = (T, time) => {
     const stop = T >= T_FLIP + FLIP, frame = Math.floor(T * STEP), t = stop ? frame / STEP : T;
     const key = stop ? 's' + frame : 'f' + T; if (key === lastKey) return; lastKey = key;
-    flatland.visible = T > T_BURST - .1; if (!flatland.visible) return;
+    flatland.visible = T > T_BURST - .18; if (!flatland.visible) return;
     const b = t - T_BURST, s = t - T_FLIP, th = flipAngle(t), r0 = Math.max(0, t - T_RUN), run = r0 < 1 ? r0 * r0 / 2 : r0 - .5;
     const lifted = -card.position.z;                // how far the card is out of the envelope: the confetti goes up with it
     const herd = []; for (let k = 0; k < SHEEP; k++) herd.push(pose(k, run));
     const rise = spring((t - T_FENCE) * 1.05), drag = (1 - Math.exp(-2.6 * b)) / 2.6;
     for (const o of bits) {
-      const g = inOut((b - 1.35 - o.delay * .3) / 1.4), live = Math.sin(time * 1.9 + o.ph) * .09;
-      const air = 1 - g, fly = o.clone ? .034 * air : o.r * (1 + .45 * air);
-      // one after another they shoot up inside the envelope, seen dimly through the vellum, and spray out of its mouth along with the card
-      const e = Math.max(0, b + .1 - o.delay * .4), own = (1 - Math.exp(-2.6 * e)) / 2.6, shot = 1 - Math.pow(1 - clamp(e / .34), 2.2), wideY = .95 + o.vy * own - .3 * e * e + lifted;
-      const fromY = lerp(-.1 + .3 * o.noise, wideY, shot), past = Math.max(inOut((fromY - .78) / .3), inOut((e - .22) / .16));      // once out of the envelope it stays out: full size, tumbling
-      // every piece leaves the envelope below its own place and drifts over it on the way up, so that later it only has to come straight down
-      let x = lerp(clamp(o.x / 1.5, -1, 1) * W * .4 + o.sx * .1, o.x + o.vx * .05 * (1 - g), own * 2.6), y = lerp(fromY, o.y, g), z = lerp(.03 + past * (.27 + Math.max(0, o.vz * own - .5 * e * e) + o.r), o.lift, g), size = fly * clamp(e * 12) * lerp(.6, 1, past) * (o.on && !o.clone && o.noise < .25 ? inOut((g - .55) / .45) : o.clone ? 0 : 1);      // a quarter of them stay hidden in the air and simply appear as they land
-      const flutter = past * (1 - inOut((b - .5) / .9)); let rx = Math.sin(o.ph + b * o.sp) * 1.3 * flutter, ry = Math.sin(o.ph * 2 + b * o.sp * .7) * 1.3 * flutter, tx = o.tx + live, ty = o.ty + live;   // tumbles in the air, lies flat on the card
-      if (o.low) { const k = inOut((b - 1.5 - o.delay * .8) / .8); x = o.x; y = o.y + .22 * (1 - k); z = lerp(.2, o.lift, k); size = o.r * k; rx = ry = 0; }      // what lies below the card settles there quietly instead of crossing it
+      // tossed up out of the envelope, dimly seen through the vellum at first, each piece follows one quick arc and drops onto its own place on the card; the card carries it from then on
+      const from = T_BURST - .18 + o.delay * .34, till = T_OUT + .85 + .32 * clamp((H / 2 - o.y) / H) + .22 * o.noise, span = till - from, u = clamp((t - from) / span), hang = (1.1 + .95 * o.noise) * (1 - .45 * clamp(o.y / H + .5)) * span * span * 4 * u * (1 - u);
+      const g = inOut((u - .6) / .4), live = Math.sin(time * 1.9 + o.ph) * .09, air = 1 - g, fly = o.clone ? .034 * air : o.r * (1 + .3 * air);
+      const fromY = lerp(-.1 + .3 * o.noise, o.y + lifted, u) + hang, past = Math.max(inOut((fromY - .78) / .3), inOut((u - .45) / .2));
+      let x = lerp(clamp(o.x / 1.5, -1, 1) * W * .4 + o.sx * .1, o.x, u), y = fromY, z = lerp(.03, o.lift + (card.position.y - .012), u) + past * 1.4 * u * (1 - u) * (.5 + .5 * o.noise), size = fly * clamp((t - from) * 18) * lerp(.6, 1, past) * (o.on && !o.clone && o.noise < .25 ? inOut((g - .55) / .45) : o.clone ? 0 : 1);      // a quarter of them stay hidden in the air and simply appear as they land
+            const flutter = past * (1 - inOut((u - .35) / .6)); let rx = Math.sin(o.ph + b * o.sp) * 1.3 * flutter, ry = Math.sin(o.ph * 2 + b * o.sp * .7) * 1.3 * flutter, tx = o.tx + live, ty = o.ty + live;   // tumbles in the air, lies flat on the card
+      if (o.low) { const k = inOut((b - 1.15 - o.delay * .7) / .7); x = o.x; y = o.y + .22 * (1 - k); z = lerp(.2, o.lift, k); size = o.r * k; rx = ry = 0; }      // what lies above and below the card settles there quietly: nothing flies higher than the card
       const p = o.to; let mask = 0;
       const back = s > FLIP / 2, turnBy = back ? th - Math.PI : th, rides = s > 0 && s < FLIP && (o.on || back && !p.stay);
       if (back && o.on) x = -x;             // seen from behind; from here everything is placed on the back of the card
@@ -684,7 +682,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     turn.rotation.y = flipAngle(T);
     const over = T > T_AWAY + .9; rimOn.value = over ? 0 : 1; for (const e of edges) e.visible = over;
     envl.visible = away < 1; envl.position.z = H / 2 + away * 6;
-    pocket.position.y = BACK + FULL + .1 * inOut((T - T_BURST + .32) / .22) * (1 - inOut((T - T_BURST - .6) / .4));      // the front swells while the confetti rushes past behind it
+    pocket.position.y = BACK + FULL + .1 * inOut((T - T_BURST + .4) / .22) * (1 - inOut((T - T_BURST - .6) / .4));      // the front swells while the confetti rushes past behind it
     pocket.material.uniforms.slide.value = (H + .12) * out;       // once the card is out the envelope stays empty
     hinge.rotation.x = -flapA * Math.PI; hinge.position.y = BACK + .002;
     flap.renderOrder = flapA > .5 ? 2.5 : 5; flapShade.visible = flapA < .5; flapShade.material.opacity = .07 * clamp(1 - flapA * 2.2);
