@@ -105,7 +105,7 @@ const pearls = pts => pts.map(([x, y, r], i) => ({ x, y, r: r || (i % 3 ? .026 :
 const decor = () => [                     // between the greeting and the sheep, measured from the card's lower edge
   ...flower(-.72, 1.14, 5, .078, 'white', 3, .3), ...flower(-.4, 1.3, 5, .036, 'black', 1), 
   ...flower(.8, 1.03, 3, .07, 'silver', 1, 1),
-  ...twig(.02, 1.232, 74, 'red', 1.22),
+  ...twig(.075, 1.243, 74, 'red', 1.22, 1, [[.012, -.165], [-.012, -.11], [-.02, -.05]]),
   ...flower(-1.36, 1.9, 5, .04, 'white', 1), ...flower(1.36, 1.9, 3, .048, 'red', 1),
   ...pearls([[-1.13, 1.95], [1.13, 1.95]]).map(o => ({ ...o, r: .021 })), { x: -1.2, y: 1.97, r: .023, kind: 'silver', z: .012 }, { x: 1.2, y: 1.97, r: .023, kind: 'silver', z: .012 },
   { x: -1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }, { x: 1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }]
@@ -124,10 +124,10 @@ const sprig = ({ stems, r, head: [hx, hy, pr, turn, kind], buds, br }, out = [])
   return out;
 };
 // one small twig, drawn upright with its shoots held close to the stem; every sprig is this one, set down at x, y, leaning by `lean` degrees, `flip` for its mirror image
-const twig = (x, y, lean, kind, k = 1, flip = 1) => {
+const twig = (x, y, lean, kind, k = 1, flip = 1, tail = []) => {      // tail: extra points for a longer stem
   const a = lean * Math.PI / 180, at = ([u, v]) => [x + k * (u * flip * Math.cos(a) + v * Math.sin(a)), y + k * (v * Math.cos(a) - u * flip * Math.sin(a))], up = t => Math.PI / 2 - a + t * flip;
   return sprig({ r: .0102 * k, br: .0125 * k, head: [...at([-.004, .262]), .0285 * k, up(0), kind], buds: [[...at([-.047, .137]), up(.12)], [...at([.05, .166]), up(-.1)]],
-    stems: [[[-.012, 0], [.006, .06], [.009, .13], [.003, .222]], [[.004, .052], [-.031, .078], [-.045, .122]], [[.008, .088], [.039, .11], [.048, .151]]].map(q => q.map(at)) });
+    stems: [[...tail, [-.012, 0], [.006, .06], [.009, .13], [.003, .222]], [[.004, .052], [-.031, .078], [-.045, .122]], [[.008, .088], [.039, .11], [.048, .151]]].map(q => q.map(at)) });
 };
 const VINE = { r: .0152, gap: .0445 };     // one bead size and spacing for the vine and the fence
 const fenceBeads = () => {
@@ -146,7 +146,7 @@ const FRONT = [
   [-1.370, -0.373, 5, 0.021, 'black', 1, 0.84],
   [0.891, 0.860, 3, 0.02, 'white', 1, 1.3],
   [-0.205, 0.800, 3, 0.021, 'white', 1, 0.5], [0.285, 0.870, 5, 0.0165, 'black', 1, 0.3], [0.265, 0.560, 3, 0.0175, 'white', 1, 1.1],       // tiny ones keeping the twigs company
-  [1.140, 0.095, 3, 0.0175, 'white', 1, 1.5], [1.405, 0.205, 3, 0.0195, 'white', 1, 0.7], [1.195, -0.335, 5, 0.0145, 'black', 1, 0.5],
+  [1.322, 0.078, 3, 0.0185, 'white', 1, 0.7], [1.318, -0.232, 5, 0.0155, 'black', 1, 0.5], [1.010, -0.215, 3, 0.0165, 'white', 1, 1.5],
   [0.085, -0.475, 3, 0.028, 'red', 1, 1.65]];
 // folded petals: x, y, reach, then the layers from the bottom up: [petals, length, width, finish, turn]; last the bead in the middle
 const PETALS = [
@@ -161,8 +161,8 @@ const BURSTS = [[.765, .665, .343, 58, 4.2], [-.53, -.685, .36, 54, 4.75], [-.59
 const SKY = { threads: [], tubes: [], seeds: [], rings: [], loops: [], marks: [] };       // filled in below: each piece knows its burst, its angle and how far out it sits
 const frontFlowers = number => {
   const out = FRONT.flatMap(([x, y, n, r, kind, beads, turn, up = 0]) => flower(x, y, n, r, kind, beads, turn).map(o => ({ ...o, z: o.z + up })));
-  // four twigs, each leaning 18 degrees further than the one before
-  out.push(...twig(1.292, -.215, -6, 'red', 1, -1), ...twig(1.035, -.35, 12, 'white'), ...twig(-1.392, .05, 30, 'white', 1, -1), ...twig(-.075, .585, 48, 'red'));
+  // three twigs, each leaning 18 degrees further than the one before
+  out.push(...twig(1.165, -.262, 12, 'red'), ...twig(-1.385, .055, 30, 'white'), ...twig(-.075, .585, 48, 'red'));
   const keep = PETALS.map(([x, y, r]) => ({ x, y, r })), clear = (x, y, r, gap) => out.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap) && keep.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap) && SKY.marks.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + .004);
   // the fireworks: metal threads of every length from one knot, with bugle beads, seed beads and pierced sequins strung on them; a thread stops short of anything in its way
   const solid = [...number, ...out, ...keep];
