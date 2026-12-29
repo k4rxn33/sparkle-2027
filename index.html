@@ -143,7 +143,6 @@ const fenceBeads = () => {
 // the front is a night sky: round sequin flowers, folded-petal flowers, a beaded sprig, stars that climb, and stitched fireworks
 const FRONT = [
   [-1.150, 0.665, 5, 0.112, 'white', 3, 0.35],
-  [1.150, -0.660, 5, 0.088, 'silver', 0, 0.8, .006],
   [-1.361, -0.106, 3, 0.026, 'red', 1, 1.66],
   [-1.370, -0.373, 5, 0.021, 'black', 1, 0.84],
   [0.891, 0.860, 3, 0.02, 'white', 1, 1.3],
@@ -157,8 +156,7 @@ const PETALS = [
   [0.165, -0.745, .205, [[5, .205, .98, 'clear', .3], [5, .165, .92, 'satin', .3], [5, .098, .9, 'mirror', .93]], .024],
   [1.228, 0.730, .17, [[6, .17, .72, 'ink', .1]], .026],
   [0.292, 0.598, .094, [[5, .094, .98, 'inkclear', .75], [5, .075, .92, 'ink', .75], [5, .044, .9, 'inkmirror', 1.38]], .0135],
-  [1.150, -0.660, .238, [[5, .238, 1.02, 'flatclear', 1.43]], 0],                                                // see-through petals, silver sequins on them, see-through petals again
-  [1.150, -0.660, .138, [[5, .138, .88, 'lowclear', 1.43]], .025, .012],
+  [1.150, -0.660, .238, [], 0],                 // room for the couture flower
   [-0.125, -0.875, .07, [[6, .07, .6, 'satin', .4]], .012]];
 const PETALS_BACK = [                    // the layered flower again, in reds, beside the big white one on the back
   [-.988, LOW + .962, .106, [[5, .106, .98, 'redclear', .75], [5, .084, .92, 'redsatin', .75], [5, .0495, .9, 'redmirror', 1.38]], .0134],
@@ -557,6 +555,23 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
       if (bead) into.push({ x, y, r: bead, z: up + layers.length * rise + bead * .75, at: at + .4 }); for (let i = 0; bead && i < 6; i++) into.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * rise + bead * .5, at: at + .45 }); });
     const pop = (o, T) => { const q = clamp((T - o.at) / .6); return q <= 0 ? 0 : 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2); };
     for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(0, 0, o.a)), K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * (f === 'flatclear' ? .02 : .55) * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; }
+    if (plants === PETALS) {                  // a couture flower: silver paillettes built up by hand, with beads stitched on
+      const X = 1.150, Y = -.660, coins = [], canes = [], gems = [], S = ['#ffffff', '#eef1f7', '#e2e7f0', '#f7f9fc', '#e9edf4'];
+      const coin = (a, d, l, w, z, k, turn = a, dip = .1) => coins.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, a: turn, l, w, z, rx: 1.9 * dip * Math.sin(k * 2.4 + 1), ry: 1.9 * dip * Math.cos(k * 3.7), tint: S[k % 5], at: 3.35 + k * .035 });
+      const cane = (a, d, off, h, r, z, skew, k) => canes.push({ x: X + Math.cos(a) * d - Math.sin(a) * off, y: Y + Math.sin(a) * d + Math.cos(a) * off, a: a + skew, h, r, z, tint: ['#ffffff', '#aab2c4', '#e4e8f0'][(k + 30) % 3], at: 3.7 + k * .02 });
+      const gem = (a, d, r, z) => gems.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, r, z, at: 3.95 });
+      for (let i = 0; i < 5; i++) { const a = 1.571 + (i + .5) * 1.2566; coin(a, .148, .083, .083, .004 + (i % 2) * .002, i); }
+      for (let i = 0; i < 5; i++) { const a = 1.571 + i * 1.2566; coin(a, .117, .092, .054, .017 + (i % 2) * .002, i + 5); cane(a, .124, 0, .046, .0118, .034, 0, 10 + i * 3); }
+      gem(0, 0, .034, .034);
+      const lay = (o, T, l, w, h, rx = 0, ry = 0) => { const g = Math.max(pop(o, T), 1e-4); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(rx, ry, o.a || 0)), K.set(l * g, w * g, h * g)); };
+      const foil = sequinMat(true)(1, .24, 1.08), old = foil.onBeforeCompile; foil.onBeforeCompile = q => { old(q); q.uniforms.press = { value: 1 }; };      // keeps its height when the card turns, so the beads stay on it
+      const plate = stitched(disc.clone(), foil, coins, (o, T) => lay(o, T, o.l, o.w, .07));
+      const fx = new THREE.InstancedBufferAttribute(new Float32Array(coins.length * 3), 3); plate.geometry.setAttribute('fx', fx); let last = null;
+      sky.shine = T => { const f = Math.floor(T * STEP) >> 1, g = Math.floor(f / 2); if (f === last) return; last = f;      // each paillette catches the light its own way, and glints now and then
+        coins.forEach((o, i) => { const on = wob(i * 1.7 + 11, g) > .42 ? 1 : 0; fx.setXY(i, o.rx + wob(i + 3, f) * .07 + .3 * on, o.ry + wob(i + 5, f) * .07 - .24 * on); }); fx.needsUpdate = true; };
+      if (canes.length) stitched(tube, shiny(1, .1, 1.7), canes, (o, T) => lay(o, T, o.h, o.r, o.r));
+      stitched(ball, shiny(1, .1, 1.7), gems, (o, T) => lay(o, T, o.r, o.r, o.r));
+    }
     for (const [list, mat] of [[hearts, shiny(1, .1, 1.7)], [lowly, nestle(shiny(1, .1, 1.7))]]) if (list.length) stitched(ball, mat, list, (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.identity(), K.setScalar(Math.max(o.r * g, 1e-5))); });
     }
   }
@@ -656,6 +671,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     for (const n in meshes) meshes[n].castShadow = n.endsWith('1') ? T < T_FORMED : (flipped ? facing < 0 : facing > 0);
     keepsake.children.forEach(m => { m.castShadow = facing > 0; }); placeSky(T); sky.children.forEach(m => { m.castShadow = m.userData.shadow && facing > 0; }); rear.children.forEach(m => { m.castShadow = m.userData.shadow && facing < 0; });
     if (flipped && facing > 0) twinkle(T);
+    if (sky.visible) sky.shine?.(T);
     placeSequins(T, time);
     gl.render(scene, cam);
   };
