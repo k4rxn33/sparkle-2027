@@ -105,7 +105,7 @@ const pearls = pts => pts.map(([x, y, r], i) => ({ x, y, r: r || (i % 3 ? .026 :
 const decor = () => [                     // between the greeting and the sheep, measured from the card's lower edge
   ...flower(-.72, 1.14, 5, .078, 'white', 3, .3), ...flower(-.4, 1.3, 5, .036, 'black', 1), 
   ...flower(.8, 1.03, 3, .07, 'silver', 1, 1),
-  ...twig(.075, 1.243, 74, 'red', 1.22, 1, [[.012, -.165], [-.012, -.11], [-.02, -.05]]),
+  ...twig(-.185, 1.2, 56, 'white', 1.04), ...twig(.15, 1.208, 74, 'red', 1.04),
   ...flower(-1.36, 1.9, 5, .04, 'white', 1), ...flower(1.36, 1.9, 3, .048, 'red', 1),
   ...pearls([[-1.13, 1.95], [1.13, 1.95]]).map(o => ({ ...o, r: .021 })), { x: -1.2, y: 1.97, r: .023, kind: 'silver', z: .012 }, { x: 1.2, y: 1.97, r: .023, kind: 'silver', z: .012 },
   { x: -1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }, { x: 1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }]
@@ -146,6 +146,7 @@ const FRONT = [
   [-1.370, -0.373, 5, 0.021, 'black', 1, 0.84],
   [0.891, 0.860, 3, 0.02, 'white', 1, 1.3],
   [-0.205, 0.800, 3, 0.021, 'white', 1, 0.5], [0.285, 0.870, 5, 0.0165, 'black', 1, 0.3], [0.265, 0.560, 3, 0.0175, 'white', 1, 1.1],       // tiny ones keeping the twigs company
+  [-1.092, 0.318, 3, 0.0175, 'red', 1, 0.9],
   [1.322, 0.078, 3, 0.0185, 'white', 1, 0.7], [1.318, -0.232, 5, 0.0155, 'black', 1, 0.5], [1.010, -0.215, 3, 0.0165, 'white', 1, 1.5],
   [0.085, -0.475, 3, 0.028, 'red', 1, 1.65]];
 // folded petals: x, y, reach, then the layers from the bottom up: [petals, length, width, finish, turn]; last the bead in the middle
@@ -157,7 +158,7 @@ const PETALS = [
 const PETALS_BACK = [                    // the layered flower again, in reds, beside the big white one on the back
   [-.996, LOW + .957, .12, [[5, .12, .98, 'redclear', .75], [5, .095, .92, 'redsatin', .75], [5, .056, .9, 'redmirror', 1.38]], .0152],
   [.6, LOW + 1.262, .094, [[6, .094, .72, 'ink', .35]], .0145]];
-const BURSTS = [[.765, .665, .343, 58, 4.2], [-.53, -.685, .36, 54, 4.75], [-.59, .655, .25, 34, 5.2], [.66, -.69, .23, 30, 5.55]];     // x, y, reach, threads, when it goes off
+const BURSTS = [[.765, .665, .343, 58, 4.2], [-.53, -.685, .36, 54, 4.2], [-.59, .655, .25, 34, 4.2], [.66, -.69, .23, 30, 4.2]];     // x, y, reach, threads, when it goes off
 const SKY = { threads: [], tubes: [], seeds: [], rings: [], loops: [], marks: [] };       // filled in below: each piece knows its burst, its angle and how far out it sits
 const frontFlowers = number => {
   const out = FRONT.flatMap(([x, y, n, r, kind, beads, turn, up = 0]) => flower(x, y, n, r, kind, beads, turn).map(o => ({ ...o, z: o.z + up })));
@@ -626,7 +627,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     ring.material.uniforms.lead.value = .4 + sweep;
     pops.visible = !still && T > T_RUN; pops.material.uniforms.t.value = T - T_RUN;
     const loose = 1 - inOut(T / 1.1);
-    { let kick = 0; if (!still) for (const [, , reach, , at] of BURSTS) { const e = T - at; if (e > 0 && e < 1) kick += reach * .055 * Math.exp(-7 * e) * Math.cos(17 * e); } desk.scale.setScalar(1 + kick); }      // every bang gives the card a small jolt
+    { let kick = 0; if (!still) for (const [, , reach, , at] of BURSTS) { const e = T - at; if (e > 0 && e < 1) kick += reach * .026 * Math.exp(-7 * e) * Math.cos(17 * e); } desk.scale.setScalar(1 + kick); }      // every bang gives the card a small jolt
     desk.rotation.set(-lean.y * loose, lean.x * loose, 0); leanUni.value.set(lean.x * loose, lean.y * loose);
     const live = inOut((T - T_RUN) / 1.2);
     for (const h of hands) h.rotation.set(-lean.y * live * .8, hand.spin + lean.x * live * .8, 0);
