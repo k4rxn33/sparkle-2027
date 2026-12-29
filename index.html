@@ -441,9 +441,13 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   const pool = {}; bits.forEach(b => (pool[b.kind] ||= []).push(b));
   Object.values(pool).forEach(a => { for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } });
   const onCard = bits.slice();
-  wanted.forEach(w => { let b = w.tint === '#2b2b33' ? null : pool[w.kind]?.pop();       // the charcoal wool never borrows from the black flowers
-    if (!b) { const twin = onCard[(rnd() * onCard.length) | 0]; b = { clone: 1, kind: w.kind, x: twin.x, y: twin.y, r: 0 }; bits.push(b); } b.to = w; });
-  Object.values(pool).flat().forEach(b => { let x, y; do { x = rr(-1.25, 1.25); y = rr(1.03, 1.52); } while (Math.hypot(x, y) > 1.53); y += LOW; b.to = { x, y, r: b.kind !== 'black' && rnd() < .16 && !covered(x, y, .03) ? Math.min(.0085, b.r * .3) : 0, z: .004 }; });
+  // each place on the back is filled by the closest sequin of its kind as the card comes round (seen from behind, so mirrored); big ones choose first
+  const homeOf = w => w.sheep === undefined ? [w.x, w.fence ? BASE + w.h : w.y] : [((w.sheep * GAP - 1.29 + SHEEP * GAP / 2) % (SHEEP * GAP)) - SHEEP * GAP / 2 + w.x, BASE + w.y];
+  const closest = (list, [hx, hy], size) => { let at = -1, best = 1e9; list.forEach((b, i) => { const c = Math.hypot(-b.x - hx, b.y - hy) + 1.5 * Math.abs(b.r - size); if (c < best) { best = c; at = i; } }); return at; };
+  wanted.sort((a, b) => b.r - a.r).forEach(w => { const home = homeOf(w), list = w.tint === '#2b2b33' ? null : pool[w.kind]; let b = list?.length ? list.splice(closest(list, home, w.r), 1)[0] : null;       // the charcoal wool never borrows from the black flowers
+    if (!b) { rnd(); const twin = onCard[closest(onCard, home, w.r)]; b = { clone: 1, kind: w.kind, x: twin.x, y: twin.y, r: 0 }; bits.push(b); } b.to = w;
+    const dx = -b.x - home[0], dy = b.y - home[1], d = Math.hypot(dx, dy); b.wave = clamp(home[0] / 3 + .5); if (d > (b.r > .055 ? .22 : .55)) b.far = [dx / d * .13, dy / d * .13]; });
+  Object.values(pool).flat().forEach(b => { let x, y; do { x = rr(-1.25, 1.25); y = rr(1.03, 1.52); } while (Math.hypot(x, y) > 1.53); y += LOW; b.to = { x, y, r: b.kind !== 'black' && rnd() < .16 && !covered(x, y, .03) ? Math.min(.0085, b.r * .3) : 0, z: .004 }; if (!b.to.r) { b.to.x = -b.x; b.to.y = b.y; } else if (Math.hypot(-b.x - x, b.y - y) > .55) b.far = [0, .1]; b.wave = clamp(b.to.x / 3 + .5); });      // the rest simply shrink away where they are
   const extra = clamp((4 * HX * HY - W * H) * 12, 80, 210);
   const around = [];                      // the roomiest of a few random spots each time: scattered, but without holes or clumps
   for (let i = 0; i < extra; i++) { let x = 0, y = 0, far = -1; for (let k = 0; k < 4; k++) { const c = free(), d = Math.min(9, ...around.map(o => Math.hypot(o.x - c.x, o.y - c.y))); if (d > far) { far = d; x = c.x; y = c.y; } } around.push({ x, y }); const kind = ['silver', 'white', 'silver', 'bead', 'red', 'silver', 'bead'][i % 7], r = kind === 'bead' ? rr(.009, .019) : .011 + .032 * Math.pow(rnd(), 2.2); bits.push({ kind, x, y, r, to: { x, y, r, z: .004, stay: 1 } }); }
@@ -561,17 +565,17 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const loop = new THREE.TorusGeometry(1, .13, 8, 28);
     stitched(loop, shiny(1, .16, 1.6), SKY.loops, (o, T) => fling(o, T, .01, o.r, o.r * .42, o.r * .6));
     // loose sequins and bugle beads shot out of the card: they spin past the threads, drop and are gone
-    const shot = []; BURSTS.forEach(([, , reach, , at], b) => { const n = Math.round(reach * 66); for (let i = 0; i < n; i++) { const k = Math.abs(Math.sin(i * 12.9 + b * 4.1)), w = Math.abs(Math.sin(i * 7.7 + b)); shot.push({ b, a: i * 2.39996 + b, v: reach * (.8 + 1.15 * k), tube: i % 2, r: i % 2 ? .019 + .021 * w : .014 + .017 * w, at: at + .02, life: .85 + .5 * k, tint: i % 8 === 2 ? '#e01228' : i % 3 ? '#ffffff' : '#c3cad9' }); } });
+    const shot = []; BURSTS.forEach(([, , reach, , at], b) => { const n = Math.round(reach * 52); for (let i = 0; i < n; i++) { const k = Math.abs(Math.sin(i * 12.9 + b * 4.1)), w = Math.abs(Math.sin(i * 7.7 + b)); shot.push({ b, a: i * 2.39996 + b, v: reach * (.8 + 1.15 * k), tube: i % 2, r: i % 2 ? .019 + .021 * w : .014 + .017 * w, at: at + .02, life: .85 + .5 * k, tint: i % 8 === 2 ? '#e01228' : i % 3 ? '#ffffff' : '#c3cad9' }); } });
     const soar = (o, T) => { const e = T - o.at, q = e / o.life; if (q <= 0 || q >= 1) return M.makeScale(1e-5, 1e-5, 1e-5);
-      const [cx, cy] = BURSTS[o.b], d = o.v * (1 - Math.exp(-4.2 * e)) / .95, up = 4 * q * (1 - q) * (.35 + .5 * any(o, 5)), k = o.r * (.92 + .9 * up) * Math.min(1, (1 - q) * 3.2), w = o.tube ? k * .27 : k, turn = (any(o, 6) - .5) * 20 * e;
+      const [cx, cy] = BURSTS[o.b], d = o.v * (1 - Math.exp(-4.2 * e)) / .95, up = 4 * q * (1 - q) * (.35 + .5 * any(o, 5)), k = o.r * (.78 + .7 * up) * Math.min(1, (1 - q) * 3.2), w = o.tube ? k * .27 : k, turn = (any(o, 6) - .5) * 20 * e;
       return M.compose(P.set(cx + Math.cos(o.a) * d, cy + Math.sin(o.a) * d - .34 * e * e, .03 + up * .6), Q.setFromEuler(E.set(o.tube ? 0 : turn * .8, o.tube ? .5 * Math.sin(turn) : turn * .5 + any(o, 8), o.a + turn)), K.set(k, w, o.tube ? w : k)); };
-    stitched(tube, shiny(.55, .1, 1.5), shot.filter(o => o.tube).map(o => ({ ...o, tint: o.tint === '#e01228' ? '#ffffff' : o.tint })), soar); stitched(disc, shiny(.7, .12, 1.4), shot.filter(o => !o.tube), soar);
+    stitched(tube, shiny(.55, .1, 1.5), shot.filter(o => o.tube).map(o => ({ ...o, tint: o.tint === '#e01228' ? '#ffffff' : o.tint })), soar, false); stitched(disc, shiny(.7, .12, 1.4), shot.filter(o => !o.tube), soar, false);
     const land = (o, T) => { const q = clamp((T - o.at) / o.life); if (q <= 0) return M.makeScale(1e-5, 1e-5, 1e-5); const g = 1 - Math.pow(1 - q, 2.6), left = 1 - q, up = 4 * q * left * o.up, k = o.r * (1 + 2 * up), w = o.tube ? Math.min(k * .3, .0075 * (1 + 2 * up)) : k;
       return M.compose(P.set(lerp(o.cx, o.x, g), lerp(o.cy, o.y, g), (o.tube ? .0085 : .005) + up), Q.setFromEuler(E.set(o.tube ? 0 : o.tx + o.spin * left, o.tube ? .4 * Math.sin(o.spin * left) : o.ty + o.spin * .6 * left, o.a + o.spin * left)), K.set(k, w, o.tube ? w : k)); };
     stitched(tube, shiny(.55, .1, 1.5), SKY.fallen.filter(o => o.tube), land); stitched(disc, shiny(.9, .16, 1.3), SKY.fallen.filter(o => !o.tube), land);
     // a flash at the heart of each one and a ring of light running outwards
     for (const [cx, cy, reach, , at] of BURSTS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { e: { value: -1 } }, vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader: 'varying vec2 v;uniform float e;void main(){float d=length(v),w=1.-exp(-6.*e),f=exp(-6.5*e)*exp(-d*d*(5.+10.*e)),o=exp(-4.5*e)*exp(-pow((d-w*.92)*13.,2.));gl_FragColor=vec4(vec3(1.,.86,.8)*(f*.55+o*.22)*smoothstep(1.,.85,d),1.);}' })); m.position.set(cx, cy, .005); m.scale.setScalar(reach * 1.35); m.renderOrder = 3.6; m.userData.at = at; sky.add(m); flashes.push(m); }
+      fragmentShader: 'varying vec2 v;uniform float e;void main(){float d=length(v),w=1.-exp(-6.*e),f=exp(-6.5*e)*exp(-d*d*(5.+10.*e)),o=exp(-4.5*e)*exp(-pow((d-w*.92)*13.,2.));gl_FragColor=vec4(vec3(1.,.86,.8)*(f*.4+o*.16)*smoothstep(1.,.85,d),1.);}' })); m.position.set(cx, cy, .005); m.scale.setScalar(reach * 1.35); m.renderOrder = 3.6; m.userData.at = at; sky.add(m); flashes.push(m); }
     // a folded petal: a leaf creased down the middle, so its two halves mirror the room differently
     const leaf = (blunt, fold) => { const pos = [], idx = [], N = 22; for (const side of [1, -1]) { const base = pos.length / 3; for (let i = 0; i <= N; i++) { const t = i / N, w = .5 * Math.pow(Math.sin(Math.PI * Math.pow(t, blunt ? 1.5 : 1.05)), blunt ? .72 : .95), z = .05 + .16 * t * t; pos.push(t, 0, z - .0, t, side * w, z + fold * w); } for (let i = 0; i < N; i++) { const a = base + i * 2; side > 0 ? idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) : idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
     const finish = { mirror: [leaf(false, .42), shiny(1, .13, 1.25), '#e9ebf1'], satin: [leaf(true, .26), shiny(.12, .14, .8), '#c6c9d3'], ink: [leaf(true, .32), shiny(.35, .16, 1.5), '#16161b'], clear: [leaf(true, .1), shiny(.1, .06, 1.6), '#ffffff'] };
@@ -653,7 +657,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
       const back = s > FLIP / 2, turnBy = back ? th - Math.PI : th, rides = s > 0 && s < FLIP && (o.on || back && !p.stay);
       if (back && o.on) x = -x;             // seen from behind; from here everything is placed on the back of the card
       if (s > 0 && !p.stay) {               // as the back comes round they let go and slide into place, frame by frame
-        const e = inOut((s - (o.on ? FLIP * .5 : FLIP) - o.delay * .7) / 1.2), arc = Math.sin(Math.PI * e);
+        const e = inOut((s - (o.on ? FLIP * .5 : FLIP) - (o.wave === undefined ? o.delay : o.wave * .7 + o.delay * .3) * .7) / 1.2), arc = Math.sin(Math.PI * e);
         let hx = p.x, hy = p.y, hz = p.z || .01;
         if (p.fence) { hy = BASE + p.h * rise; }
         else if (p.sheep !== undefined) {
@@ -661,13 +665,16 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
           hx = h.x + px * h.c - py * h.s; hy = BASE + h.y + .19 + px * h.s + py * h.c + .011 * Math.min(1, h.y / .12) * Math.sin(frame * 1.25 + p.y * 11) * (h.air ? 1 : 0);   // in the air the wool jiggles a hair, row by row, so pairs stay level
           mask = e > .5 ? 1 : 0;           // they walk in and out from under the card's edge
         }
-        x = lerp(x, hx, e) + o.sx * .14 * arc; y = lerp(y, hy, e) + o.sy * .14 * arc; z = lerp(z, hz, e) + arc * .05;
+        if (o.far) {                       // too far to travel: it melts away where it was, and another grows in its new place
+          const grown = inOut((e - .4) / .6); if (e < .4) size *= 1 - inOut(e / .4); else { x = hx + o.far[0] * (1 - grown); y = hy + o.far[1] * (1 - grown); z = hz + .04 * (1 - grown); size = p.r * grown; }
+        } else {
+        x = lerp(x, hx, e) + o.sx * .05 * arc; y = lerp(y, hy, e) + o.sy * .05 * arc; z = lerp(z, hz, e) + arc * .05; size = lerp(size, p.r, e); }
         const j = e > 0 && e < 1 ? 1 : p.sheep !== undefined ? .3 : 0, f = frame >> 1;
         x += wob(o.ph, frame) * .005 * j; y += wob(o.ph + 7, frame) * .005 * j;
         tx = o.tx + wob(o.ph + 3, f) * .12; ty = o.ty + wob(o.ph + 5, f) * .12;
         if (p.sheep === undefined) { x = clamp(x, -W / 2 + .06, W / 2 - .06); mask = 0; } else mask = 1;     // nothing leaves the card or comes in from the table
         { const m = .03 + p.r; y = clamp(y, -H / 2 + m, H / 2 - m); }
-        size = lerp(size, p.r, e); if (rides && Math.abs(x) > W / 2) size = 0;
+        if (rides && Math.abs(x) > W / 2) size = 0;
       }
       if (rides && (o.on || !back)) { const q = x, c = Math.cos(turnBy), n = Math.sin(turnBy), up = z + THICK / 2; x = q * c + up * n; z = up * c - q * n - THICK / 2; ry += turnBy; }
       if (o.kind === 'silver' && b > 2 && wob(o.ph + 11, Math.floor(t * STEP / 3)) > .4) { tx += .3; ty -= .24; }   // a quick glint
@@ -714,7 +721,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     ring.material.uniforms.lead.value = .4 + sweep;
     pops.visible = !still && T > T_RUN; pops.material.uniforms.t.value = T - T_RUN;
     const loose = 1 - inOut(T / 1.1);
-    { let kick = 0; if (!still) for (const [, , reach, , at] of BURSTS) { const e = T - at; if (e > 0 && e < 1) kick += reach * .013 * Math.exp(-7 * e) * Math.cos(17 * e); } { const e = T - BANG; if (!still && e > 0 && e < .9) kick += .016 * Math.exp(-6 * e) * Math.sin(15 * e); } desk.scale.setScalar(1 + kick); }      // every bang gives the card a small jolt
+    { let kick = 0; if (!still) for (const [, , reach, , at] of BURSTS) { const e = T - at; if (e > 0 && e < 1) kick += reach * .006 * Math.exp(-7 * e) * Math.cos(17 * e); } { const e = T - BANG; if (!still && e > 0 && e < .9) kick += .016 * Math.exp(-6 * e) * Math.sin(15 * e); } desk.scale.setScalar(1 + kick); }      // every bang gives the card a small jolt
     desk.rotation.set(-lean.y * loose, lean.x * loose, 0); leanUni.value.set(lean.x * loose, lean.y * loose);
     const live = inOut((T - T_RUN) / 1.2);
     for (const h of hands) h.rotation.set(-lean.y * live * .8, hand.spin + lean.x * live * .8, 0);
