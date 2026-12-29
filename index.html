@@ -471,7 +471,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   bits.forEach(b => {
     const a = rr(0, 6.283), out = Math.pow(rnd(), .55) * 6.2;
     Object.assign(b, { on: Math.abs(b.x) < W / 2 && Math.abs(b.y) < H / 2, delay: rnd(), vx: Math.cos(a) * out * .5, vy: out * (.12 + Math.sin(a) * (a < Math.PI ? .64 * TALLER : .3)), vz: rr(1, 5), ph: rr(0, 6.3), sp: rr(3, 9), tx: rr(-.17, .17), ty: rr(-.17, .17), sx: rr(-1, 1), sy: rr(-1, 1), noise: rnd(), lift: b.kind === 'bead' || b.kind === 'pearl' ? b.r + .012 : rr(.009, .03) });
-    if (b.z) b.lift = b.z;
+    if (b.z) b.lift = b.z; b.low = !b.on && b.y < -H / 2 + .1;
   });
   // a still copy of the number stays on the front, for whoever turns the card back
   const keepsake = new THREE.Group(); keepsake.position.z = THICK / 2 + .005; keepsake.visible = false; turn.add(keepsake);
@@ -624,13 +624,15 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const herd = []; for (let k = 0; k < SHEEP; k++) herd.push(pose(k, run));
     const rise = spring((t - T_FENCE) * 1.05), drag = (1 - Math.exp(-2.6 * b)) / 2.6;
     for (const o of bits) {
-      const g = inOut((b - 1.4 - o.delay * .55) / 1.05), live = Math.sin(time * 1.9 + o.ph) * .09;
+      const g = inOut((b - 1.35 - o.delay * .3) / 1.4), live = Math.sin(time * 1.9 + o.ph) * .09;
       const air = 1 - g, fly = o.clone ? .034 * air : o.r * (1 + .45 * air);
       // one after another they shoot up inside the envelope, seen dimly through the vellum, and spray out of its mouth along with the card
       const e = Math.max(0, b + .1 - o.delay * .4), own = (1 - Math.exp(-2.6 * e)) / 2.6, shot = 1 - Math.pow(1 - clamp(e / .34), 2.2), wideY = .95 + o.vy * own - .3 * e * e + lifted;
-      const fromY = lerp(-.1 + .3 * o.noise, wideY, shot), past = inOut((fromY - .78) / .3);
-      let x = lerp(o.sx * W * .4 + (o.vx + o.sx * 1.5) * own * SPREAD * past, o.x, g), y = lerp(fromY, o.y, g), z = lerp(.03 + past * (.27 + Math.max(0, o.vz * own - .5 * e * e) + o.r), o.lift, g), size = fly * clamp(e * 12) * lerp(.6, 1, past) * (o.on && !o.clone && o.noise < .25 ? inOut((g - .55) / .45) : o.clone ? 0 : 1);      // a quarter of them stay hidden in the air and simply appear as they land
-      let rx = (o.ph + b * o.sp) * (1 - g) * past, ry = (o.ph * 2 + b * o.sp * .7) * (1 - g) * past, tx = o.tx + live, ty = o.ty + live;   // tumbles in the air, lies flat on the card
+      const fromY = lerp(-.1 + .3 * o.noise, wideY, shot), past = Math.max(inOut((fromY - .78) / .3), inOut((e - .22) / .16));      // once out of the envelope it stays out: full size, tumbling
+      // every piece leaves the envelope below its own place and drifts over it on the way up, so that later it only has to come straight down
+      let x = lerp(clamp(o.x / 1.5, -1, 1) * W * .4 + o.sx * .1, o.x + o.vx * .05 * (1 - g), own * 2.6), y = lerp(fromY, o.y, g), z = lerp(.03 + past * (.27 + Math.max(0, o.vz * own - .5 * e * e) + o.r), o.lift, g), size = fly * clamp(e * 12) * lerp(.6, 1, past) * (o.on && !o.clone && o.noise < .25 ? inOut((g - .55) / .45) : o.clone ? 0 : 1);      // a quarter of them stay hidden in the air and simply appear as they land
+      const flutter = past * (1 - inOut((b - .5) / .9)); let rx = Math.sin(o.ph + b * o.sp) * 1.3 * flutter, ry = Math.sin(o.ph * 2 + b * o.sp * .7) * 1.3 * flutter, tx = o.tx + live, ty = o.ty + live;   // tumbles in the air, lies flat on the card
+      if (o.low) { const k = inOut((b - 1.5 - o.delay * .8) / .8); x = o.x; y = o.y + .22 * (1 - k); z = lerp(.2, o.lift, k); size = o.r * k; rx = ry = 0; }      // what lies below the card settles there quietly instead of crossing it
       const p = o.to; let mask = 0;
       const back = s > FLIP / 2, turnBy = back ? th - Math.PI : th, rides = s > 0 && s < FLIP && (o.on || back && !p.stay);
       if (back && o.on) x = -x;             // seen from behind; from here everything is placed on the back of the card
@@ -643,7 +645,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
           hx = h.x + px * h.c - py * h.s; hy = BASE + h.y + .19 + px * h.s + py * h.c + .011 * Math.min(1, h.y / .12) * Math.sin(frame * 1.25 + p.y * 11) * (h.air ? 1 : 0);   // in the air the wool jiggles a hair, row by row, so pairs stay level
           mask = e > .5 ? 1 : 0;           // they walk in and out from under the card's edge
         }
-        x = lerp(x, hx, e) + o.sx * .42 * arc; y = lerp(y, hy, e) + o.sy * .42 * arc; z = lerp(z, hz, e) + arc * .05;
+        x = lerp(x, hx, e) + o.sx * .14 * arc; y = lerp(y, hy, e) + o.sy * .14 * arc; z = lerp(z, hz, e) + arc * .05;
         const j = e > 0 && e < 1 ? 1 : p.sheep !== undefined ? .3 : 0, f = frame >> 1;
         x += wob(o.ph, frame) * .005 * j; y += wob(o.ph + 7, frame) * .005 * j;
         tx = o.tx + wob(o.ph + 3, f) * .12; ty = o.ty + wob(o.ph + 5, f) * .12;
