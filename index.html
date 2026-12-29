@@ -415,7 +415,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   seed = -1754318249;                       // keeps the number's colours the same from edit to edit
   // the one big bang: narrow at the envelope's mouth, as wide as the screen at the top
   const BANG = T_BURST + .03, LIP = EH / 2 - .1, RISE = 2.75, FAN = clamp(Math.max(2.2, 1.85 * innerHeight / innerWidth) * innerWidth / innerHeight * 1.3, 2.7, 4.4);
-  const G = 6.4, AIR = 2.8, went = (v, e) => (v + G / AIR) * (1 - Math.exp(-AIR * e)) / AIR - G * e / AIR, spent = e => 1 - Math.exp(-AIR * e), mouth = T => LIP - .16 + lerp(H / 2, -.05, cubic((T - T_OUT) / .95));      // one gravity and one air for everything that flies, and the height of the mouth on the screen
+  const G = 6.4, AIR = 2.8, went = (v, e) => (v + G / AIR) * (1 - Math.exp(-AIR * e)) / AIR - G * e / AIR, spent = e => 1 - Math.exp(-AIR * e),
+        home = q => { q = clamp(q); return q < .5 ? 8 * q * q * q * q : 1 - 8 * Math.pow(1 - q, 4); }, stick = d => (d += .12) <= 0 || d > .7 ? 1 : 1 - .32 * Math.exp(-7 * d) * Math.sin(20 * d),      // the way home: slow, fast, slow; and on touching down a piece gives a little and springs back
+         mouth = T => LIP - .16 + lerp(H / 2, -.05, cubic((T - T_OUT) / .95));      // one gravity and one air for everything that flies, and the height of the mouth on the screen
   const bits = numberPoints(), wanted = [];
   COATS.forEach(([kind, wool, face], k) => sheepParts.forEach(p => wanted.push({ ...p, sheep: k, kind: p.bead ? 'bead' : p.head ? face : kind, tint: p.bead ? null : p.head ? FACE[face] : wool })));
   const ornaments = decor(); wanted.push(...fenceBeads(), ...ornaments);
@@ -519,12 +521,13 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), K = new THREE.Vector3();
   const LOOP = SHEEP * GAP;
   const LEAP = .45, LAND = .35;                         // it runs up until it just covers the end of the fence, then springs
+  const amble = d => d - .58 * GAP / 6.2832 * (Math.sin((d + .05) / GAP * 6.2832) - Math.sin(.05 / GAP * 6.2832));      // they gather themselves at the fence, sweep over it and slow down again as they land
   const pose = (k, run) => {                // where sheep k is
-    const x = ((k * GAP - 1.29 + run * .62 + LOOP / 2) % LOOP + LOOP) % LOOP - LOOP / 2;
+    const x = ((k * GAP - 1.29 + amble(run * .62) + LOOP / 2) % LOOP + LOOP) % LOOP - LOOP / 2;
     const u = (x + LEAP) / (LEAP + LAND), air = u > 0 && u < 1, go = clamp(run / .12);            // all of them stand still until the run starts
-    const y = air ? go * .3 * (1 - Math.pow(Math.abs(2 * u - 1), 2.7)) : run > 0 ? .034 * Math.abs(Math.sin((x < 0 ? x + LEAP : x - LAND) * 11)) : 0;
+    const y = air ? go * .3 * Math.pow(1 - Math.pow(Math.abs(2 * u - 1), 2.7), 1.3) : run > 0 ? .036 * Math.pow(Math.sin((x < 0 ? x + LEAP : x - LAND) * 11), 2) : 0;
     const tilt = 0;                         // stays level the whole way
-    const dip = d => Math.max(0, 1 - Math.abs(d) / .09), sy = run > 0 ? 1 - .17 * dip(x + LEAP + .02) - .15 * dip(x - LAND - .02) : 1;   // crouch before the leap, give on landing
+    const dip = d => inOut(1 - Math.abs(d) / .11), sy = run > 0 ? 1 - .17 * dip(x + LEAP + .02) - .15 * dip(x - LAND - .02) : 1;   // crouch before the leap, give on landing
     return { x, y, c: Math.cos(tilt), s: Math.sin(tilt), sy, sx: 2 - sy, air, back: u > .5 };    // in front of the fence on the way up, behind it on the way down
   };
   let lastKey = '';
@@ -561,8 +564,8 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     // all of it comes out of the envelope with the rest of the number and settles into place, from the knot of each firework outwards
     const hurl = pose => (o, T) => {
       const h = o.h ??= Math.abs(Math.sin(o.a * 91.7 + (o.l ?? o.len ?? o.x) * 233.1 + (o.b ?? 0) * 7.7 + (o.r || 0) * 517 + 155.7) * 43758.5) % 1; if (!o.due) { M.copy(pose(o, 99)); o.p = new THREE.Vector3(); o.q = new THREE.Quaternion(); o.k = new THREE.Vector3(); M.decompose(o.p, o.q, o.k); o.due = o.tx !== undefined ? 2.55 + .42 * h : 2.4 + .3 * clamp((o.from !== undefined ? o.len * .6 : o.l) / BURSTS[o.b][2]) + .3 * h; o.wide = (h * 37.7 % 1 - .5) * 4.2; }      // wide: in the air they are scattered, not travelling in four bundles
-      const from = BANG + .16 * h, last = o.due - from, e = T - from; if (e <= 0) return M.makeScale(1e-5, 1e-5, 1e-5); if (e >= last) return M.compose(o.p, o.q, o.k);
-      const FROM = mouth(from), gone = e / last, w = inOut((gone - .82) / .18), kick = (o.p.y + H / 2 - FROM + G * last / AIR) * AIR / spent(last) - G / AIR, fan = spent(e) / spent(last), start = clamp(o.p.x / 1.6, -1, 1) * W * .15 + (h - .5) * .3, g = clamp(e * 25);
+      const from = BANG + .16 * h, last = o.due - from, e = T - from; if (e <= 0) return M.makeScale(1e-5, 1e-5, 1e-5); if (e >= last + .6) return M.compose(o.p, o.q, o.k); if (e >= last) return M.compose(o.p, o.q, K.copy(o.k).multiplyScalar(stick(e - last)));
+      const FROM = mouth(from), gone = e / last, w = home((gone - .62) / .38), kick = (o.p.y + H / 2 - FROM + G * last / AIR) * AIR / spent(last) - G / AIR, fan = spent(e) / spent(last), start = clamp(o.p.x / 1.6, -1, 1) * W * .15 + (h - .5) * .3, g = clamp(e * 25) * stick(e - last);
       P.set(lerp(start, o.p.x, fan) + (start * 1.8 * (fan - gone) + o.wide * fan * (1 - gone)) * (1 - w), lerp(FROM + went(kick, e) - stage.position.y + card.position.z, o.p.y, w), o.p.z + (1 - w) * (.12 + .3 * h));
       Q.setFromEuler(E.set(1.1 * Math.sin(h * 40 + e * 5) * (1 - w), 1.1 * Math.sin(h * 70 + e * 4) * (1 - w), (h > .5 ? 1 : -1) * (1 - w * .6) * (2.5 + 3 * h) * (last - e))).multiply(o.q); return M.compose(P, Q, K.copy(o.k).multiplyScalar(g)); };
     // twisted metal thread: a fine round wire whose two strands catch the light in turn
@@ -598,9 +601,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const place = (o, T, rx = 0, ry = 0, rz = o.a || 0) => {
       if (plants === PETALS_BACK) { P.set(o.x, o.y, o.z); Q.setFromEuler(E.set(rx, ry, rz)); return pop(o, T); }
       const h = o.h ??= Math.abs(Math.sin(o.x * 91.7 + o.y * 47.3 + rz * 13.1 + o.at * 133.7) * 43758.5453) % 1, from = BANG + .16 * h, last = o.at - from, e = T - from, FROM = mouth(from); if (e <= 0) { P.set(0, 0, -9); return 0; }
-      const gone = clamp(e / last), w = inOut((gone - .82) / .18), kick = (o.y + H / 2 - FROM + G * last / AIR) * AIR / spent(last) - G / AIR, fan = spent(Math.min(e, last)) / spent(last), start = clamp(o.x / 1.6, -1, 1) * W * .15 + (h - .5) * .3, turn = (1 - w) * (3 + 3 * h);
+      const gone = clamp(e / last), w = home((gone - .62) / .38), kick = (o.y + H / 2 - FROM + G * last / AIR) * AIR / spent(last) - G / AIR, fan = spent(Math.min(e, last)) / spent(last), start = clamp(o.x / 1.6, -1, 1) * W * .15 + (h - .5) * .3, turn = (1 - w) * (3 + 3 * h);
       P.set(lerp(start, o.x, fan) + start * 1.8 * (fan - gone) * (1 - w), lerp(FROM + went(kick, e) - stage.position.y + card.position.z, o.y, w), o.z + (1 - w) * (.12 + .3 * h));
-      Q.setFromEuler(E.set(rx + 1.1 * Math.sin(h * 40 + e * 5) * (1 - w), ry + 1.1 * Math.sin(h * 70 + e * 4) * (1 - w), rz + turn * (last - Math.min(e, last)))); return clamp(e * 25) * lerp(.82, 1, w); };
+      Q.setFromEuler(E.set(rx + 1.1 * Math.sin(h * 40 + e * 5) * (1 - w), ry + 1.1 * Math.sin(h * 70 + e * 4) * (1 - w), rz + turn * (last - Math.min(e, last)))); return clamp(e * 25) * lerp(.82, 1, w) * stick(e - last); };
     const pop = (o, T) => { const q = clamp((T - o.at) / .6); return q <= 0 ? 0 : 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2); };
     for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = place(o, T); return M.compose(P, Q, K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * (f === 'flatclear' ? .02 : .55) * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; }
     if (plants === PETALS) {                  // a couture flower: silver paillettes built up by hand, with beads stitched on
@@ -655,9 +658,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const rise = spring((t - T_FENCE) * 1.05), drag = (1 - Math.exp(-2.6 * b)) / 2.6;
     for (const o of bits) {
       // thrown out of the envelope once; from there only gravity acts, and each piece stays where it comes down: on the card, or on the table around it
-      const from = BANG + o.delay * .2, FROM = mouth(from), last = o.on ? 2.42 + .55 * o.noise - from : .82 + .36 * o.noise, e = t - from, gone = clamp(e / last), w = inOut((gone - .84) / .16);
+      const from = BANG + o.delay * .2, FROM = mouth(from), last = o.on ? 2.42 + .55 * o.noise - from : .82 + .36 * o.noise, e = t - from, gone = clamp(e / last), w = o.on ? home((gone - .62) / .38) : inOut((gone - .84) / .16);
       const kick = (o.y + H / 2 - FROM + G * last / AIR) * AIR / spent(last) - G / AIR, start = clamp(o.x / (o.on ? 1.6 : HX), -1, 1) * W * .15 + o.sx * .12, fan = spent(Math.min(e, last)) / spent(last), g = w, live = Math.sin(time * 1.9 + o.ph) * .09, air = 1 - g, fly = o.clone ? 0 : o.r * (1 + .35 * air);
-      let x = lerp(start, o.x, fan) + (o.on ? start * 2.6 * (fan - gone) * (1 - w) : 0), y = lerp(FROM + went(kick, e) - stage.position.y, o.y + lifted, w), z = o.lift + (card.position.y - .012) * (o.on ? 1 : 1 - w) + (1 - w) * (.12 + .3 * o.delay), size = e <= 0 ? 0 : fly * clamp(e * 25);
+      let x = lerp(start, o.x, fan) + (o.on ? start * 2.6 * (fan - gone) * (1 - w) : 0), y = lerp(FROM + went(kick, e) - stage.position.y, o.y + lifted, w), z = o.lift + (card.position.y - .012) * (o.on ? 1 : 1 - w) + (1 - w) * (.12 + .3 * o.delay), size = e <= 0 ? 0 : fly * clamp(e * 25) * (o.on ? stick(e - last) : 1);
       const flutter = 1 - w; let rx = Math.sin(o.ph + b * o.sp) * 1.3 * flutter, ry = Math.sin(o.ph * 2 + b * o.sp * .7) * 1.3 * flutter, tx = o.tx + live, ty = o.ty + live;   // tumbles in the air, lies flat on the card
       const p = o.to; let mask = 0;
       const back = s > FLIP / 2, turnBy = back ? th - Math.PI : th, rides = s > 0 && s < FLIP && (o.on || back && !p.stay);
@@ -727,7 +730,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     ring.material.uniforms.lead.value = .47 + sweep + .17 * (1 - Math.exp(-1.7 * Math.max(0, T - T_RING)));      // slips in briskly, then turns at its own pace
     pops.visible = !still && T > T_POPS; pops.material.uniforms.t.value = (T - T_POPS) * .7;
     const loose = 1 - inOut(T / 1.1);
-    { let kick = 0; { const e = T - BANG; if (!still && e > 0 && e < .9) kick += .016 * Math.exp(-6 * e) * Math.sin(15 * e); } desk.scale.setScalar(1 + kick); }      // every bang gives the card a small jolt
+    { let kick = 0; { const e = T - BANG; if (!still && e > 0 && e < .9) kick += .016 * Math.exp(-6 * e) * Math.sin(15 * e); } { const e = T - 2.86; if (!still && e > 0 && e < .8) kick -= .013 * Math.exp(-7 * e) * Math.sin(17 * e); } desk.scale.setScalar(1 + kick); }      // every bang gives the card a small jolt
     desk.rotation.set(-lean.y * loose, lean.x * loose, 0); leanUni.value.set(lean.x * loose, lean.y * loose);
     const live = inOut((T - T_LIFT) / 2.2);
     for (const h of hands) h.rotation.set(-lean.y * live * .8, hand.spin + lean.x * live * .8, 0);
