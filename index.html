@@ -582,21 +582,28 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const nestle = m => { const q = m.clone(); q.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 over=projectionMatrix*(mvPosition+vec4((modelViewMatrix*vec4(0.,0.,.036,0.)).xyz,0.));gl_Position.z=over.z/over.w*gl_Position.w;'); }; q.customProgramCacheKey = () => 'nestle'; return q; };
     finish.flatclear = finish.clear;       // lies flat on the card, under everything
     for (const k of ['clear']) finish['low' + k] = [finish[k][0], nestle(finish[k][1]), finish[k][2]];
-    for (const [plants, start] of [[PETALS, 2.85], [PETALS_BACK, T_FLIP + 1.75]]) { if (plants === PETALS_BACK) { host = rear; bank = rearPieces; }
+    for (const [plants, start] of [[PETALS, 2.52], [PETALS_BACK, T_FLIP + 1.75]]) { if (plants === PETALS_BACK) { host = rear; bank = rearPieces; }
     const leaves = {}, hearts = [], lowly = [];
-    plants.forEach(([x, y, , layers, bead, up = 0], f) => { const rise = up ? .008 : .02, into = up ? lowly : hearts; const at = start + f * .16; layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: kind === 'flatclear' ? .0015 + i * .0003 : up + .004 + k * rise + (i % 2) * .0035 + i * .0004, at: at + k * .14 + i * .025, tint: finish[kind][2] }); });
-      if (bead) into.push({ x, y, r: bead, z: up + layers.length * rise + bead * .75, at: at + .4 }); for (let i = 0; bead && i < 6; i++) into.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * rise + bead * .5, at: at + .45 }); });
+    plants.forEach(([x, y, , layers, bead, up = 0], f) => { const rise = up ? .008 : .02, into = up ? lowly : hearts; const front = plants === PETALS, at = start + f * (front ? .08 : .16); layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: kind === 'flatclear' ? .0015 + i * .0003 : up + .004 + k * rise + (i % 2) * .0035 + i * .0004, at: at + k * (front ? .1 : .14) + i * (front ? .04 : .025), tint: finish[kind][2] }); });
+      if (bead) into.push({ x, y, r: bead, z: up + layers.length * rise + bead * .75, at: at + (front ? .34 : .4) }); for (let i = 0; bead && i < 6; i++) into.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * rise + bead * .5, at: at + (front ? .36 + i * .015 : .45) }); });
+    // on the front every petal and bead comes out of the same bang as the rest and drops into its flower, one after another; on the back they still open where they are
+    const place = (o, T, rx = 0, ry = 0, rz = o.a || 0) => {
+      if (plants === PETALS_BACK) { P.set(o.x, o.y, o.z); Q.setFromEuler(E.set(rx, ry, rz)); return pop(o, T); }
+      const h = o.h ??= Math.abs(Math.sin(o.x * 91.7 + o.y * 47.3 + rz * 13.1 + o.at * 133.7) * 43758.5453) % 1, from = BANG + .16 * h, last = o.at - from, e = T - from, FROM = mouth(from); if (e <= 0) { P.set(0, 0, -9); return 0; }
+      const gone = clamp(e / last), w = inOut((gone - .82) / .18), kick = (o.y + H / 2 - FROM + G * last / AIR) * AIR / spent(last) - G / AIR, fan = spent(Math.min(e, last)) / spent(last), start = clamp(o.x / 1.6, -1, 1) * W * .15 + (h - .5) * .3, turn = (1 - w) * (3 + 3 * h);
+      P.set(lerp(start, o.x, fan) + start * 1.8 * (fan - gone) * (1 - w), lerp(FROM + went(kick, e) - stage.position.y + card.position.z, o.y, w), o.z + (1 - w) * (.12 + .3 * h));
+      Q.setFromEuler(E.set(rx + 1.1 * Math.sin(h * 40 + e * 5) * (1 - w), ry + 1.1 * Math.sin(h * 70 + e * 4) * (1 - w), rz + turn * (last - Math.min(e, last)))); return clamp(e * 25) * lerp(.82, 1, w); };
     const pop = (o, T) => { const q = clamp((T - o.at) / .6); return q <= 0 ? 0 : 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2); };
-    for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(0, 0, o.a)), K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * (f === 'flatclear' ? .02 : .55) * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; }
+    for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = place(o, T); return M.compose(P, Q, K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * (f === 'flatclear' ? .02 : .55) * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; }
     if (plants === PETALS) {                  // a couture flower: silver paillettes built up by hand, with beads stitched on
       const X = 1.150, Y = -.622, coins = [], canes = [], gems = [], S = ['#ffffff', '#eef1f7', '#e2e7f0', '#f7f9fc', '#e9edf4'];
-      const coin = (a, d, l, w, z, k, turn = a, dip = .1) => coins.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, a: turn, l, w, z, rx: 1.9 * dip * Math.sin(k * 2.4 + 1), ry: 1.9 * dip * Math.cos(k * 3.7), tint: S[k % 5], at: 3.25 + k * .035 });
-      const cane = (a, d, off, h, r, z, skew, k) => canes.push({ x: X + Math.cos(a) * d - Math.sin(a) * off, y: Y + Math.sin(a) * d + Math.cos(a) * off, a: a + skew, h, r, z, tint: ['#ffffff', '#aab2c4', '#e4e8f0'][(k + 30) % 3], at: 3.6 + k * .02 });
-      const gem = (a, d, r, z) => gems.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, r, z, at: 3.85 });
+      const coin = (a, d, l, w, z, k, turn = a, dip = .1) => coins.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, a: turn, l, w, z, rx: 1.9 * dip * Math.sin(k * 2.4 + 1), ry: 1.9 * dip * Math.cos(k * 3.7), tint: S[k % 5], at: 2.72 + k * .035 });
+      const cane = (a, d, off, h, r, z, skew, k) => canes.push({ x: X + Math.cos(a) * d - Math.sin(a) * off, y: Y + Math.sin(a) * d + Math.cos(a) * off, a: a + skew, h, r, z, tint: ['#ffffff', '#aab2c4', '#e4e8f0'][(k + 30) % 3], at: 3.06 + k * .012 });
+      const gem = (a, d, r, z) => gems.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, r, z, at: 3.3 });
       for (let i = 0; i < 5; i++) { const a = 1.571 + (i + .5) * 1.2566; coin(a, .14, .11, .11, .003 + [0, 1, 0, 1, 2][i] * .0088, i); }
       for (let i = 0; i < 5; i++) { const a = 1.571 + i * 1.2566; coin(a, .109, .083, .048, .03 + (i % 2) * .002, i + 5); cane(a, .083, 0, .042, .0112, .044, 0, 10 + i * 3); }
       gem(0, 0, .034, .046);
-      const lay = (o, T, l, w, h, rx = 0, ry = 0) => { const g = Math.max(pop(o, T), 1e-4); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(rx, ry, o.a || 0)), K.set(l * g, w * g, h * g)); };
+      const lay = (o, T, l, w, h, rx = 0, ry = 0) => { const g = Math.max(place(o, T, rx, ry), 1e-4); return M.compose(P, Q, K.set(l * g, w * g, h * g)); };
       const foil = sequinMat(true)(1, .24, 1.08), old = foil.onBeforeCompile; foil.onBeforeCompile = q => { old(q); q.uniforms.press = { value: 1 }; };      // keeps its height when the card turns, so the beads stay on it
       const plate = stitched(disc.clone(), foil, coins, (o, T) => lay(o, T, o.l, o.w, .07));
       const fx = new THREE.InstancedBufferAttribute(new Float32Array(coins.length * 3), 3); plate.geometry.setAttribute('fx', fx); let last = null;
@@ -605,12 +612,12 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
       if (canes.length) stitched(tube, shiny(1, .1, 1.7), canes, (o, T) => lay(o, T, o.h, o.r, o.r));
       stitched(ball, shiny(1, .1, 1.7), gems, (o, T) => lay(o, T, o.r, o.r, o.r));
     }
-    for (const [list, mat] of [[hearts, shiny(1, .1, 1.7)], [lowly, nestle(shiny(1, .1, 1.7))]]) if (list.length) stitched(ball, mat, list, (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.identity(), K.setScalar(Math.max(o.r * g, 1e-5))); });
+    for (const [list, mat] of [[hearts, shiny(1, .1, 1.7)], [lowly, nestle(shiny(1, .1, 1.7))]]) if (list.length) stitched(ball, mat, list, (o, T) => { const g = place(o, T); return M.compose(P, Q, K.setScalar(Math.max(o.r * g, 1e-5))); });
     }
   }
   let skyKey = null, rearKey = null; const placeSky = T => {
     const u = Math.min(T, T_FLIP + 4); rear.visible = T > T_FLIP + 1.7; if (u !== rearKey && rear.visible) { rearKey = u; for (const { m, list, pose } of rearPieces) { list.forEach((o, i) => m.setMatrixAt(i, pose(o, u))); m.instanceMatrix.needsUpdate = true; } }
-    const t = Math.min(T, T_FLIP); sky.visible = T > 2.8; for (const m of flashes) { const e = t - m.userData.at; m.visible = e > 0 && e < 1.2; m.material.uniforms.e.value = e; } if (t === skyKey || !sky.visible) return; skyKey = t; for (const { m, list, pose } of pieces) { list.forEach((o, i) => m.setMatrixAt(i, pose(o, t))); m.instanceMatrix.needsUpdate = true; } };
+    const t = Math.min(T, T_FLIP); sky.visible = T > BANG; for (const m of flashes) { const e = t - m.userData.at; m.visible = e > 0 && e < 1.2; m.material.uniforms.e.value = e; } if (t === skyKey || !sky.visible) return; skyKey = t; for (const { m, list, pose } of pieces) { list.forEach((o, i) => m.setMatrixAt(i, pose(o, t))); m.instanceMatrix.needsUpdate = true; } };
   let spillKey = null; const heaps = [1, 0].map(is => { const list = spill.filter(o => !!is === o.tube), m = new THREE.InstancedMesh(is ? new THREE.CylinderGeometry(1, 1, 2, 12, 1, false).rotateZ(-Math.PI / 2) : disc, is ? shiny(.55, .1, 1.5) : shiny(.75, .16, 1.3), Math.max(1, list.length));
     m.count = list.length; m.frustumCulled = false; m.renderOrder = 4; list.forEach((o, i) => m.setColorAt(i, col.set(o.tint))); flatland.add(m); return { m, list }; });
   const placeSpill = T => { const t = clamp(T, 3.9, T_RUN + 1.6); for (const { m } of heaps) m.visible = T > 4.1; if (t === spillKey) return; spillKey = t; const away = 1 - inOut((t - T_RUN - .6) / .9);
