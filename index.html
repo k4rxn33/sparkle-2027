@@ -31,6 +31,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 #wish,#hint{position:fixed;z-index:2;left:0;right:0;margin:0;padding:0 24px;text-align:center;font:400 14px/1.5 'proxima-nova-hangeul','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .8s}
 #wish{bottom:max(22px,env(safe-area-inset-bottom))}
 #wish p{margin:0}#wish p+p{margin-top:8px}
+#wish .by{margin-top:12px;font-size:12.5px;color:#c9b3b8}#wish small{font-size:10px;letter-spacing:.02em;color:#9d8a8f}
+#wish a{visibility:hidden;padding:7px 14px;color:inherit;text-decoration:underline;text-decoration-color:#c9b3b866;text-underline-offset:3px}#wish.on a{visibility:visible;pointer-events:auto}#wish a:hover{color:#fff}#wish a:focus-visible{outline:1px solid #c9b3b8;border-radius:6px}
 #hint{top:70%;font-size:12px;color:#c9b3b8}
 #wish.on,#hint.on{opacity:1;transition-delay:.9s}
 #c{touch-action:none}#c.live{cursor:grab}#c.live:active{cursor:grabbing}
@@ -42,7 +44,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 <canvas id="c" role="img" aria-label="A vellum envelope opens, a glassy red postcard slides out, sequins form 2027, then the card flips and they turn into sheep jumping over a beaded fence. Happy New Year! May Your 2027 be Full of Sparkle!"></canvas>
 <button id="open" aria-label="Open the envelope"><span>Tap to open</span></button>
 <p id="hint" lang="ko">탭하거나 드래그해서 뒤집기</p>
-<div id="wish"><p lang="en">Happy New Year!<br>May your 2027 be full of sparkle!</p><p lang="ko">새해 복 많이 받으세요!<br>2027년은 반짝이는 일들로 가득하길 바랍니다!</p></div>
+<div id="wish"><p lang="en">Happy New Year!<br>May Your 2027 Be Full of Sparkle!</p><p lang="ko">새해 복 많이 받으세요!<br>2027년은 반짝이는 일들로 가득하길 바랍니다!</p><p class="by" lang="en"><a href="https://www.instagram.com/k4rxn33/" target="_blank" rel="noopener" aria-label="Instagram @k4rxn33">@k4rxn33</a><br><small>© 2027 Karen S. Lee</small></p></div>
 <p id="plain" hidden>Happy New Year!<br>May Your 2027 be Full of Sparkle!</p>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
@@ -407,7 +409,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const w = innerWidth, h = innerHeight, full = h * H / (2 * Math.max(1.42, 1.8 / (w / h))), hint = $('hint'), wish = $('wish'), gap = 12;
     const below = gap + hint.offsetHeight + 14 + h - wish.offsetTop, tall = Math.min(full, Math.max(110, h - below - 18)); rest.lift = Math.max(0, below - (h - tall) / 2); rest.scale = full / tall;
     const mid = h / 2 - rest.lift, u = H / tall; const line = Math.max(mid + tall / 2 + gap, h / 2 + h * (H + .14) / (4 * Math.max(2.2, 1.85 / (w / h))) + 10);
-    hint.style.top = $('open').firstElementChild.style.top = line + 'px';       // both captions share one line, clear of the envelope and of the card
+    $('open').firstElementChild.style.top = line + 'px'; hint.style.top = Math.min(line, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // both captions share one line, clear of the envelope and of the card; on low screens the second one stays above the greeting
     rest.lines = [hint, ...wish.children].flatMap(p => { const g = document.createRange(); g.selectNodeContents(p); return [...g.getClientRects()]; }).map(q => ({ l: (q.left - w / 2 - 5) * u, r: (q.right - w / 2 + 5) * u, t: (mid - q.top + 4) * u, b: (mid - q.bottom - 4) * u }));      // so that no sequin lies on a letter
     rest.mark?.();
   };
