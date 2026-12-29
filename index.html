@@ -529,18 +529,19 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   let lastKey = '';
   const SPREAD = Math.max(.8, Math.min(1.7, innerWidth / innerHeight)) * 1.15;
   // the back: little fireworks popping one after another on the glass, under the words, the flowers and the sheep
-  const still = matchMedia('(prefers-reduced-motion:reduce)').matches, POPS = 13, RAYS = 26;
+  const still = matchMedia('(prefers-reduced-motion:reduce)').matches, POPS = 32, RAYS = 26;
   const pops = (() => { const g = new THREE.InstancedBufferGeometry(), ray = []; g.setAttribute('position', new THREE.Float32BufferAttribute([0, -1, 0, 1, -1, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
     for (let k = 0; k < POPS; k++) for (let i = 0; i < RAYS; i++) ray.push(k, (i + .7 * Math.abs(Math.sin(i * 5.3 + k))) / RAYS * 6.2832, .5 + .5 * Math.abs(Math.sin(i * 9.1 + k * 3.7)), i % 2);
     g.setAttribute('ray', new THREE.InstancedBufferAttribute(new Float32Array(ray), 4)); g.instanceCount = POPS * RAYS;
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 } },
       vertexShader: `attribute vec4 ray;uniform float t;varying float a,d;varying vec2 u;varying vec3 tone;float h(float n){return fract(sin(n)*43758.5453);}
         void main(){float k=ray.x,per=2.1+.2*mod(k*4.,5.),p=t/per+k*.3819-1.,c=floor(p),q=fract(p)*per/1.55,s=k*13.1+c*7.9;
-          float R=mix(.15,.34,h(s+3.))*ray.z,lane=mod(k*4.+c*2.,${POPS}.);vec2 o=vec2((lane+.15+.7*h(s+1.))/${POPS}.*2.2-1.1,mix(-.1,.68,h(s+2.)));
-          float on=step(q,1.)*step(0.,p),head=1.-pow(1.-min(q*1.25,1.),4.),tail=head*smoothstep(.12,1.,q)*.92;u=position.xy;d=ray.w;
+          float wide=mix(.17,.31,h(s+3.)),R=wide*ray.z,lane=mod(k*5.+c*2.,${POPS}.);vec2 o=vec2(((lane+.15+.7*h(s+1.))/${POPS}.*2.-1.)*(1.45-wide),mix(wide-.23,.95-wide*.7,h(s+2.)));      // even the lowest spark stays above the face of a leaping sheep
+          float words=mix(.26,1.,smoothstep(.07,.26,abs(length(o-vec2(0.,-1.28))-2.03)));      // faint where the greeting passes over it
+          float on=step(q,1.)*step(0.,p),head=1.-pow(1.-min(q*1.25,1.),4.),tail=head*smoothstep(.18,1.15,q)*.9;u=position.xy;d=ray.w;
           float dot_=step(.5,ray.w),w=mix(.0042,.0095*(1.-.4*q),dot_);vec2 dir=vec2(cos(ray.y),sin(ray.y));
           float along=mix(mix(tail,head,position.x)*R,head*R+(position.x*2.-1.)*w,dot_);vec2 v=o+dir*along+vec2(-dir.y,dir.x)*position.y*w+vec2(0.,-.07*q*q);
-          a=on*min(1.,t*2.)*pow(1.-min(q,1.),.8)*(.75+.25*sin(t*31.+ray.y*9.));tone=mix(vec3(.86,.88,.95),vec3(1.,.62,.62),step(.72,h(s+5.)));gl_Position=projectionMatrix*modelViewMatrix*vec4(on>0.?v:vec2(9.),0.,1.);}`,
+          a=words*on*min(1.,t*2.)*pow(1.-min(q,1.),.5)*(.75+.25*sin(t*31.+ray.y*9.));tone=mix(vec3(.86,.88,.95),vec3(1.,.62,.62),step(.72,h(s+5.)));gl_Position=projectionMatrix*modelViewMatrix*vec4(on>0.?v:vec2(9.),0.,1.);}`,
       fragmentShader: 'varying float a,d;varying vec2 u;varying vec3 tone;void main(){float s=d>.5?smoothstep(1.,.45,length(vec2(u.x*2.-1.,u.y))):(1.-u.y*u.y)*mix(.25,1.,u.x);gl_FragColor=vec4(tone*a*s*(d>.5?1.45:1.2),1.);}' }));
     m.frustumCulled = false; m.renderOrder = 3.6; m.position.z = .002; sheet.add(m); return m; })();
   // stitched pieces that stay on the front: fireworks and folded-petal flowers
