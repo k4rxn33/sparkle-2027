@@ -30,21 +30,21 @@
   })(document);
 </script>
 <style>
-:root{color-scheme:dark}
+:root{color-scheme:dark;--read:clamp(14px,min(4.4vw,2.7vh),20px)}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;overflow:hidden;background:#000;color:#fff;font:400 32px/1.2 erotica-big,'Imperial Script',cursive}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 #open{touch-action:none;user-select:none;-webkit-user-select:none;position:fixed;inset:0;width:100%;z-index:2;transition:opacity .4s}
-#open span{position:absolute;left:0;right:0;top:75%;font:400 14px/1.5 'proxima-nova-hangeul','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#fff}
+#open span{position:absolute;left:0;right:0;top:75%;font:400 var(--read)/1.5 'proxima-nova-hangeul','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#fff}
 #open:focus-visible{outline:2px solid #fff;outline-offset:-10px}
-#wish,#hint{position:fixed;z-index:2;left:0;right:0;margin:0;padding:0 24px;text-align:center;font:400 14px/1.5 'proxima-nova-hangeul','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .8s}
+#wish,#hint{position:fixed;z-index:2;left:0;right:0;margin:0;padding:0 14px;text-align:center;font:400 var(--read)/1.5 'proxima-nova-hangeul','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .8s}
 #wish{bottom:max(22px,env(safe-area-inset-bottom))}
-#wish p{margin:0}#wish p+p{margin-top:8px}
-#wish .by{margin-top:12px;font-size:11px;letter-spacing:.02em;color:#ffffffb3}
+#wish p{margin:0}#wish p+p{margin-top:.5em}
+#wish .by{margin-top:.7em;font-size:calc(var(--read)*.78);letter-spacing:.02em;color:#ffffffb3}
 #wish a{visibility:hidden;padding:7px 14px;color:inherit;text-decoration:underline;text-decoration-color:#ffffff66;text-underline-offset:3px}#wish.on a{visibility:visible;pointer-events:auto}#wish a:hover{color:#fff}#wish a:focus-visible{outline:1px solid #fff;border-radius:6px}
-#hint{top:70%;font-size:12px;color:#fff}
+#hint{top:70%;font-size:calc(var(--read)*.88);color:#fff}
 #wish.on,#hint.on{opacity:1;transition-delay:.9s}
 #c{touch-action:none}#c.live{cursor:grab}#c.live:active{cursor:grabbing}
 #plain{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;font-size:46px;line-height:1.2}
@@ -420,7 +420,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const w = innerWidth, h = innerHeight, full = h * H / (2 * Math.max(1.42, 1.8 / (w / h))), hint = $('hint'), wish = $('wish'), gap = 12;
     const below = gap + hint.offsetHeight + 14 + h - wish.offsetTop, tall = Math.min(full, Math.max(110, h - below - 18)); rest.lift = Math.max(0, below - (h - tall) / 2); rest.scale = full / tall;
     const mid = h / 2 - rest.lift, u = H / tall; const line = Math.max(mid + tall / 2 + gap, h / 2 + h * (H + .14) / (4 * Math.max(2.2, 1.85 / (w / h))) + 10);
-    $('open').firstElementChild.style.top = Math.max(line, wish.offsetTop + (wish.offsetHeight - 21) / 2) + 'px'; hint.style.top = Math.min(line, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // "Tap to open" waits in the middle of where the greeting will be, clear of the envelope; the hint sits right under the card
+    $('open').firstElementChild.style.top = Math.max(line, wish.offsetTop + (wish.offsetHeight - $('open').firstElementChild.offsetHeight) / 2) + 'px'; hint.style.top = Math.min(line, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // "Tap to open" waits in the middle of where the greeting will be, clear of the envelope; the hint sits right under the card
     rest.lines = [hint, ...wish.children].flatMap(p => { const g = document.createRange(); g.selectNodeContents(p); return [...g.getClientRects()]; }).map(q => ({ l: (q.left - w / 2 - 5) * u, r: (q.right - w / 2 + 5) * u, t: (mid - q.top + 4) * u, b: (mid - q.bottom - 4) * u }));      // so that no sequin lies on a letter
     rest.mark?.();
   };
@@ -469,7 +469,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   for (const [n, geo, mat, kinds] of kinds4) for (const stay of [0, 1]) build(n + stay, geo, mat, bits.filter(b => kinds.includes(b.kind) && !!b.to.stay === !!stay), stay ? flatland : sheet);
   bits.forEach(b => {
     const a = rr(0, 6.283), out = Math.pow(rnd(), .55) * 6.2;
-    Object.assign(b, { on: Math.abs(b.x) < W / 2 && Math.abs(b.y) < H / 2, delay: rnd(), vx: Math.cos(a) * out * .85, vy: Math.sin(a) * out, vz: rr(1, 5), ph: rr(0, 6.3), sp: rr(3, 9), tx: rr(-.17, .17), ty: rr(-.17, .17), sx: rr(-1, 1), sy: rr(-1, 1), noise: rnd(), lift: b.kind === 'bead' || b.kind === 'pearl' ? b.r + .012 : rr(.009, .03) });
+    Object.assign(b, { on: Math.abs(b.x) < W / 2 && Math.abs(b.y) < H / 2, delay: rnd(), vx: Math.cos(a) * out * .5, vy: out * (.1 + Math.sin(a) * (a < Math.PI ? .74 : .3)), vz: rr(1, 5), ph: rr(0, 6.3), sp: rr(3, 9), tx: rr(-.17, .17), ty: rr(-.17, .17), sx: rr(-1, 1), sy: rr(-1, 1), noise: rnd(), lift: b.kind === 'bead' || b.kind === 'pearl' ? b.r + .012 : rr(.009, .03) });
     if (b.z) b.lift = b.z;
   });
   // a still copy of the number stays on the front, for whoever turns the card back
@@ -619,12 +619,13 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const key = stop ? 's' + frame : 'f' + T; if (key === lastKey) return; lastKey = key;
     flatland.visible = T > T_BURST; if (!flatland.visible) return;
     const b = t - T_BURST, s = t - T_FLIP, th = flipAngle(t), r0 = Math.max(0, t - T_RUN), run = r0 < 1 ? r0 * r0 / 2 : r0 - .5;
+    const lifted = -card.position.z;                // how far the card is out of the envelope: the confetti goes up with it
     const herd = []; for (let k = 0; k < SHEEP; k++) herd.push(pose(k, run));
     const rise = spring((t - T_FENCE) * 1.05), drag = (1 - Math.exp(-2.6 * b)) / 2.6;
     for (const o of bits) {
       const g = inOut((b - 1.4 - o.delay * .55) / 1.05), live = Math.sin(time * 1.9 + o.ph) * .09;
       const air = 1 - g, fly = o.clone ? .034 * air : o.r * (1 + .45 * air);
-      let x = lerp(o.vx * drag * SPREAD, o.x, g), y = lerp(.95 + o.vy * drag - .16 * b * b, o.y, g), z = lerp(.3 + Math.max(0, o.vz * drag - .5 * b * b) + o.r, o.lift, g), size = fly * clamp(b * 9) * (o.on && !o.clone && o.noise < .5 ? inOut((g - .55) / .45) : o.clone ? 0 : 1);      // half of them stay hidden in the air and simply appear as they land
+      let x = lerp((o.sx * W * .46 + o.vx * drag) * lerp(1, SPREAD, clamp(b * 2)), o.x, g), y = lerp(.9 + o.vy * drag - .3 * b * b + lifted, o.y, g), z = lerp(.3 + Math.max(0, o.vz * drag - .5 * b * b) + o.r, o.lift, g), size = fly * clamp(b * 9) * (o.on && !o.clone && o.noise < .5 ? inOut((g - .55) / .45) : o.clone ? 0 : 1);      // half of them stay hidden in the air and simply appear as they land
       let rx = (o.ph + b * o.sp) * (1 - g), ry = (o.ph * 2 + b * o.sp * .7) * (1 - g), tx = o.tx + live, ty = o.ty + live;   // tumbles in the air, lies flat on the card
       const p = o.to; let mask = 0;
       const back = s > FLIP / 2, turnBy = back ? th - Math.PI : th, rides = s > 0 && s < FLIP && (o.on || back && !p.stay);
