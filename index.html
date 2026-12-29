@@ -678,7 +678,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     turn.rotation.y = flipAngle(T);
     const over = T > T_AWAY + .9; rimOn.value = over ? 0 : 1; for (const e of edges) e.visible = over;
     envl.visible = away < 1; envl.position.z = H / 2 + away * 6;
-    pocket.material.uniforms.slide.value = -card.position.z;
+    pocket.material.uniforms.slide.value = (H + .12) * out;       // once the card is out the envelope stays empty
     hinge.rotation.x = -flapA * Math.PI; hinge.position.y = BACK + .002;
     flap.renderOrder = flapA > .5 ? 2.5 : 5; flapShade.visible = flapA < .5; flapShade.material.opacity = .07 * clamp(1 - flapA * 2.2);
     const shut = 1 - inOut(flapA * 2); flap.material.uniforms.shut.value = pocket.material.uniforms.shut.value = shut; flap.material.uniforms.turn.value = Math.sin(Math.PI * flapA);
