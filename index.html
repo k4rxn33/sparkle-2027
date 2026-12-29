@@ -61,7 +61,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 <script>
 {
 // ---- timeline, in seconds after the tap ----
-const T_FLAP = .12, T_BURST = 1, T_OUT = .68, T_AWAY = 1.95,        // the flap opens, the card shoots up, and a string of firecrackers runs across it from left to right
+const T_FLAP = .12, T_BURST = 1, T_OUT = .68, T_AWAY = 1.98,        // the flap opens, the card shoots up, and everything bursts out of the envelope at once, fanning wide as it rises
       T_FORMED = 3.45, T_FLIP = T_FORMED + 3, FLIP = 1.35, T_FENCE = T_FLIP + 1.6,
       T_RUN = T_FLIP + 3.3, T_RING = T_RUN;       // the greeting sets off with the sheep
 const STEP = 11;                       // stop-motion frames per second
@@ -410,9 +410,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
 
   const tint = { silver: ['#f1f3f8', '#dfe3ec', '#cfd6e4'], white: ['#e2e3e9', '#e6e6eb', '#dcdee6'], red: ['#c40318', '#a80014', '#d80a22'], black: ['#020203', '#050506'], bead: ['#ffffff', '#e8ebf2'], pearl: ['#dcdde2', '#d3d5db'] };
   seed = -1754318249;                       // keeps the number's colours the same from edit to edit
+  // the one big bang: narrow at the envelope's mouth, as wide as the screen at the top
+  const BANG = T_BURST + .03, LIP = EH / 2 - .1, RISE = 2.75, FAN = clamp(Math.max(2.2, 1.85 * innerHeight / innerWidth) * innerWidth / innerHeight * 1.3, 2.7, 4.4);
   const raised = T => (H + .12) * cubic((T - T_OUT) / .95) * (1 - cubic((T - T_AWAY) / .85));      // how far the card is out of the envelope
-  const CRACKERS = Array.from({ length: 9 }, (_, k) => { const at = T_BURST + .02 + k * .098, x = lerp(-1.24, 1.24, k / 8), v = x * 2 / EW, up = raised(at);
-    return { at, x, up, y: Math.max(EH / 2 - .03 - DIP * (1 - v * v) * (1 - v * v) + .2, up - .1) + (k % 2 ? .1 : -.06), big: k === 8 ? 1.35 : k % 3 === 1 ? 1.12 : .95 }; });
   const bits = numberPoints(), wanted = [];
   COATS.forEach(([kind, wool, face], k) => sheepParts.forEach(p => wanted.push({ ...p, sheep: k, kind: p.bead ? 'bead' : p.head ? face : kind, tint: p.bead ? null : p.head ? FACE[face] : wool })));
   const ornaments = decor(); wanted.push(...fenceBeads(), ...ornaments);
@@ -421,9 +421,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   // the card rests in the middle with its hint right below, the greeting at the foot of the screen; on low screens the card makes room for them
   const rest = { scale: 1, lift: 0, lines: [] }, layout = () => {
     const w = innerWidth, h = innerHeight, full = h * H / (2 * Math.max(1.42, 1.8 / (w / h))), hint = $('hint'), wish = $('wish'), gap = 12;
-    const below = gap + hint.offsetHeight + 14 + h - wish.offsetTop, tall = Math.min(full, Math.max(110, h - below - 18)); rest.lift = Math.max(0, below - (h - tall) / 2); rest.scale = full / tall;
+    const below = gap + hint.offsetHeight + 14 + h - wish.offsetTop, tall = Math.min(full, Math.max(110, h - below - 18)); const block = tall + gap + hint.offsetHeight; rest.lift = Math.max(0, below - (h - tall) / 2, .75 * (h / 2 - (wish.offsetTop - block) / 2 - tall / 2)); rest.scale = full / tall;
     const mid = h / 2 - rest.lift, u = H / tall; const line = Math.max(mid + tall / 2 + gap, h / 2 + h * (H + .14) / (4 * Math.max(2.2, 1.85 / (w / h))) + 10);
-    $('open').firstElementChild.style.top = Math.min(line + Math.max(12, h * .028), h - 40) + 'px'; hint.style.top = Math.min(line, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // both instructions sit right under the envelope and the card
+    $('open').firstElementChild.style.top = Math.min(line + Math.max(12, h * .028), h - 40) + 'px'; hint.style.top = Math.min(mid + tall / 2 + gap, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // both instructions sit right under the envelope and the card
     rest.lines = [hint, ...wish.children].flatMap(p => { const g = document.createRange(); g.selectNodeContents(p); return [...g.getClientRects()]; }).map(q => ({ l: (q.left - w / 2 - 5) * u, r: (q.right - w / 2 + 5) * u, t: (mid - q.top + 4) * u, b: (mid - q.bottom - 4) * u }));      // so that no sequin lies on a letter
     rest.mark?.();
   };
@@ -473,7 +473,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   bits.forEach(b => {
     const a = rr(0, 6.283), out = Math.pow(rnd(), .55) * 6.2;
     Object.assign(b, { on: Math.abs(b.x) < W / 2 && Math.abs(b.y) < H / 2, delay: rnd(), vz: rr(1, 5), ph: rr(0, 6.3), sp: rr(3, 9), tx: rr(-.17, .17), ty: rr(-.17, .17), sx: rr(-1, 1), sy: rr(-1, 1), noise: rnd(), lift: b.kind === 'bead' || b.kind === 'pearl' ? b.r + .012 : rr(.009, .03) });
-    if (b.z) b.lift = b.z; b.low = !b.on && (b.y < -H / 2 + .1 || b.y > H / 2 + .25);
+    if (b.z) b.lift = b.z;
   });
   // a still copy of the number stays on the front, for whoever turns the card back
   const keepsake = new THREE.Group(); keepsake.position.z = THICK / 2 + .005; keepsake.visible = false; turn.add(keepsake);
@@ -616,16 +616,20 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   const placeSpill = T => { const t = clamp(T, 3.4, T_RUN + 1.6); for (const { m } of heaps) m.visible = T > 3.6; if (t === spillKey) return; spillKey = t; const away = 1 - inOut((t - T_RUN - .6) / .9);
     for (const { m, list } of heaps) { list.forEach((o, i) => { const q = clamp((t - o.at) / o.life), left = 1 - q, g = 1 - Math.pow(left, 2.2), up = 4 * q * left * o.up, k = q <= 0 ? 1e-5 : Math.max(1e-5, o.r * Math.min(1, q * 14) * (1 + .9 * up) * (o.under ? away : 1)), w = o.tube ? k * .27 : k;
       m.setMatrixAt(i, M.compose(P.set(lerp(o.cx, o.x, g), lerp(o.cy, o.y, g), .004 + (o.tube ? o.r * .27 : 0) + up + .05 * left), Q.setFromEuler(E.set(o.tube ? 0 : o.tx + o.spin * left, o.tube ? .5 * Math.sin(o.spin * left) : o.ty + o.spin * .6 * left, o.a + o.spin * left)), K.set(k, w, o.tube ? w : k))); }); m.instanceMatrix.needsUpdate = true; } };
-  const bangs = CRACKERS.map((p, k) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { e: { value: -1 }, seed: { value: k * 1.7 } }, vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-    fragmentShader: `varying vec2 v;uniform float e,seed;void main(){float d=length(v),a=atan(v.y,v.x),w=1.-exp(-15.*e),core=exp(-13.*e)*exp(-d*d*14.)*1.6,ring=exp(-9.*e)*exp(-pow((d-w*.9)*15.,2.))*.55;
-      float ray=pow(abs(cos(a*7.+seed)),26.)+.7*pow(abs(cos(a*5.5+seed*2.3)),34.),tip=w*(.72+.28*sin(a*13.+seed*5.)),beam=ray*smoothstep(tip,tip-.12,d)*smoothstep(w*.95-.5,w*.95-.1,d+.12)*exp(-6.5*e);
-      gl_FragColor=vec4((vec3(1.,.93,.88)*core+vec3(1.,.72,.68)*ring+vec3(1.,.9,.84)*beam)*smoothstep(1.,.85,d),1.);}` })); m.renderOrder = 9; m.scale.setScalar(.78 * p.big); m.position.set(p.x, p.y, .3); flatland.add(m); return m; });
-  const sparks = []; CRACKERS.forEach((p, k) => { for (let i = 0; i < 20; i++) { const n = Math.abs(Math.sin(i * 12.9898 + k * 4.137) * 43758.5453) % 1, q = Math.abs(Math.sin(i * 7.233 + k * 9.71) * 24634.6345) % 1; sparks.push({ p, a: (i + n) / 20 * 6.2832, far: p.big * (.55 + .55 * n), tube: i % 3 > 0, r: i % 3 ? .02 + .02 * q : .012 + .014 * q, life: .3 + .25 * q, tint: i % 9 === 3 ? '#e01228' : i % 2 ? '#ffffff' : '#ccd2df' }); } });
+  // light of the bang: a glow along the mouth, streaks fanning up inside the same trapezoid
+  const glare = new THREE.Mesh(new THREE.PlaneGeometry(2 * FAN + 1.6, RISE + 1.4), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, uniforms: { e: { value: -1 } }, vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader: `varying vec2 v;uniform float e;float hash(float n){return fract(sin(n*91.7)*4375.85);}
+      void main(){float y=(v.y+${((RISE + 1.4) / 2 - .5).toFixed(3)})/${RISE.toFixed(3)},b=${(W * .27).toFixed(3)},s=v.x/mix(b,${FAN.toFixed(3)},max(y,0.)),w=1.-exp(-8.5*e);
+        float base=exp(-9.*e)*exp(-y*y*150.)*(1.-smoothstep(.8,1.12,abs(v.x)/b))*1.5+exp(-7.*e)*exp(-y*y*14.)*exp(-pow(v.x/b,2.)*1.6)*.75,streak=0.;
+        for(int k=0;k<2;k++){float n=k==0?23.:14.,c=s*n+float(k)*.37,id=floor(c),f=fract(c)-.5,tip=w*(.55+.6*hash(id+float(k)*50.));
+          streak+=exp(-f*f*(k==0?95.:150.))*smoothstep(tip,tip-.1,y)*smoothstep(tip-.62,tip-.06,y);}
+        streak*=step(0.,y)*(1.-smoothstep(.96,1.06,abs(s)))*exp(-4.2*e)*1.1;
+        base*=smoothstep(-.17,-.02,y);gl_FragColor=vec4(vec3(1.,.93,.88)*base+vec3(1.,.86,.8)*streak,1.);}` })); glare.renderOrder = 9; glare.position.set(0, LIP + (RISE + 1.4) / 2 - .5, .32); flatland.add(glare);
+  const sparks = []; for (let i = 0; i < 170; i++) { const n = k => Math.abs(Math.sin(i * 12.9898 + k * 78.233) * 43758.5453) % 1; sparks.push({ s: (i + n(1)) / 170 * 2 - 1, k: .3 + .85 * n(2), tube: i % 3 > 0, r: i % 3 ? .024 + .024 * n(3) : .014 + .018 * n(3), life: .5 + .4 * n(4), late: .06 * n(5), spin: (n(6) - .5) * 24, tint: i % 9 === 3 ? '#e01228' : i % 2 ? '#ffffff' : '#ccd2df' }); }
   const embers = [1, 0].map(is => { const list = sparks.filter(o => !!is === o.tube), m = new THREE.InstancedMesh(is ? heaps[0].m.geometry : disc, heaps[is ? 0 : 1].m.material, list.length); m.frustumCulled = false; m.renderOrder = 4; list.forEach((o, i) => m.setColorAt(i, col.set(o.tint))); flatland.add(m); return { m, list }; });
-  const placePops = T => { const on = T > CRACKERS[0].at && T < CRACKERS[8].at + .8, up = raised(T);
-    bangs.forEach((m, k) => { const e = T - CRACKERS[k].at; m.visible = e > 0 && e < .6; m.material.uniforms.e.value = e; m.position.y = CRACKERS[k].y + up - CRACKERS[k].up; });
-    for (const { m, list } of embers) { m.visible = on; if (!on) continue; list.forEach((o, i) => { const e = T - o.p.at, q = e / o.life, d = o.far * (1 - Math.exp(-9 * Math.max(0, e))), k = q <= 0 || q >= 1 ? 1e-5 : o.r * 1.3 * Math.min(1, (1 - q) * 2.5), w = o.tube ? k * .27 : k;
-      m.setMatrixAt(i, M.compose(P.set(o.p.x + Math.cos(o.a) * d, o.p.y + up - o.p.up + Math.sin(o.a) * d - 1.6 * e * e, .34), Q.setFromEuler(E.set(o.tube ? 0 : 9 * e, 0, o.a + (o.tube ? 0 : 6 * e))), K.set(k, w, o.tube ? w : k))); }); m.instanceMatrix.needsUpdate = true; } };
+  const placeBang = T => { const e0 = T - BANG; glare.visible = e0 > 0 && e0 < 1; glare.material.uniforms.e.value = e0;
+    for (const { m, list } of embers) { m.visible = e0 > 0 && e0 < 1.1; if (!m.visible) continue; list.forEach((o, i) => { const e = e0 - o.late, q = e / o.life, boom = 1 - Math.exp(-7.5 * Math.max(0, e)), k = q <= 0 || q >= 1 ? 1e-5 : o.r * 1.35 * Math.min(1, (1 - q) * 2.6), w = o.tube ? k * .27 : k, lean = Math.atan2(RISE, o.s * (FAN - W * .24));
+      m.setMatrixAt(i, M.compose(P.set(lerp(o.s * W * .24, o.s * FAN * 1.04, o.k * boom), LIP + o.k * RISE * boom - 1.3 * e * e, .36), Q.setFromEuler(E.set(o.tube ? 0 : 8 * e, 0, lean + o.spin * e * .5)), K.set(k, w, o.tube ? w : k))); }); m.instanceMatrix.needsUpdate = true; } };
   const flipAngle = T => Math.PI * cubic((T - T_FLIP) / FLIP);
   const placeSequins = (T, time) => {
     const stop = T >= T_FLIP + FLIP, frame = Math.floor(T * STEP), t = stop ? frame / STEP : T;
@@ -636,12 +640,12 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const herd = []; for (let k = 0; k < SHEEP; k++) herd.push(pose(k, run));
     const rise = spring((t - T_FENCE) * 1.05), drag = (1 - Math.exp(-2.6 * b)) / 2.6;
     for (const o of bits) {
-      // each piece belongs to the cracker nearest its place: it is flung out of the bang, then snaps to where it lives on the card
-      const pop = CRACKERS[clamp(Math.floor((o.x + 1.45 + o.sx * .1) / 2.9 * 9), 0, 8)], e = t - pop.at, w = inOut((e - .13) / .33), reach = pop.big * (.2 + .62 * Math.sqrt(o.noise)) * (1 - Math.exp(-13 * Math.max(0, e)));
-      const g = inOut((e - .28) / .2), live = Math.sin(time * 1.9 + o.ph) * .09, air = 1 - g, fly = o.clone ? .034 * air : o.r * (1 + .35 * air);
-      let x = lerp(pop.x + Math.cos(o.ph) * reach, o.x, w), y = lerp(pop.y + lifted - pop.up + Math.sin(o.ph) * reach - 1.1 * e * e, o.y + lifted, w), z = o.lift + (card.position.y - .012) + (1 - w) * (.14 + .3 * o.delay), size = e <= 0 ? 0 : fly * clamp(e * 40) * (o.on && !o.clone && o.noise < .25 ? inOut((g - .55) / .45) : o.clone ? 0 : 1);      // a quarter of them simply appear as the others land
+      // flung up and out in a fan, then down to its place: on the card, or on the table around it, where it stays
+      const e = t - BANG - o.delay * .07, side = clamp(o.x / (o.on ? 1.6 : HX), -1, 1), high = .12 + .88 * Math.pow(o.noise, .75), boom = 1 - Math.exp(-7 * Math.max(0, e)), w = inOut((e - .3 - .16 * o.delay) / .52);
+      const g = inOut((w - .55) / .45), live = Math.sin(time * 1.9 + o.ph) * .09, air = 1 - g, fly = o.clone ? .034 * air : o.r * (1 + .45 * air);
+      const outX = lerp(side * W * .24, (side * .72 + o.sx * .28) * FAN, high * boom), outY = LIP - .25 + (high * RISE + .25) * boom - .9 * Math.pow(Math.max(0, e - .2), 2);
+      let x = lerp(outX, o.x, w), y = lerp(outY, o.y + lifted, w), z = o.lift + (card.position.y - .012) * (o.on ? 1 : 1 - w) + (1 - w) * (.12 + .35 * o.delay), size = e <= 0 || o.clone && g <= 0 ? 0 : fly * clamp(e * 25) * (o.clone ? 0 : 1);
       const flutter = 1 - w; let rx = Math.sin(o.ph + b * o.sp) * 1.3 * flutter, ry = Math.sin(o.ph * 2 + b * o.sp * .7) * 1.3 * flutter, tx = o.tx + live, ty = o.ty + live;   // tumbles in the air, lies flat on the card
-      if (o.low) { const k = inOut((b - 1.15 - o.delay * .7) / .7); x = o.x; y = o.y + .22 * (1 - k); z = lerp(.2, o.lift, k); size = o.r * k; rx = ry = 0; }      // what lies above and below the card settles there quietly: nothing flies higher than the card
       const p = o.to; let mask = 0;
       const back = s > FLIP / 2, turnBy = back ? th - Math.PI : th, rides = s > 0 && s < FLIP && (o.on || back && !p.stay);
       if (back && o.on) x = -x;             // seen from behind; from here everything is placed on the back of the card
@@ -707,7 +711,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     ring.material.uniforms.lead.value = .4 + sweep;
     pops.visible = !still && T > T_RUN; pops.material.uniforms.t.value = T - T_RUN;
     const loose = 1 - inOut(T / 1.1);
-    { let kick = 0; if (!still) for (const [, , reach, , at] of BURSTS) { const e = T - at; if (e > 0 && e < 1) kick += reach * .026 * Math.exp(-7 * e) * Math.cos(17 * e); } for (const p of CRACKERS) { const e = T - p.at; if (!still && e > 0 && e < .4) kick += .011 * p.big * Math.exp(-15 * e) * Math.cos(32 * e); } desk.scale.setScalar(1 + kick); }      // every bang gives the card a small jolt
+    { let kick = 0; if (!still) for (const [, , reach, , at] of BURSTS) { const e = T - at; if (e > 0 && e < 1) kick += reach * .026 * Math.exp(-7 * e) * Math.cos(17 * e); } { const e = T - BANG; if (!still && e > 0 && e < .9) kick += .042 * Math.exp(-7 * e) * Math.cos(23 * e); } desk.scale.setScalar(1 + kick); }      // every bang gives the card a small jolt
     desk.rotation.set(-lean.y * loose, lean.x * loose, 0); leanUni.value.set(lean.x * loose, lean.y * loose);
     const live = inOut((T - T_RUN) / 1.2);
     for (const h of hands) h.rotation.set(-lean.y * live * .8, hand.spin + lean.x * live * .8, 0);
@@ -723,7 +727,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     keepsake.children.forEach(m => { m.castShadow = facing > 0; }); placeSky(T); sky.children.forEach(m => { m.castShadow = m.userData.shadow && facing > 0; }); rear.children.forEach(m => { m.castShadow = m.userData.shadow && facing < 0; });
     if (flipped && facing > 0) twinkle(T);
     if (sky.visible) sky.shine?.(T);
-    placeSequins(T, time); placeSpill(T); placePops(T);
+    placeSequins(T, time); placeSpill(T); placeBang(T);
     gl.render(scene, cam);
   };
   gl.setClearAlpha(0);
