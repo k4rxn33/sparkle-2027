@@ -667,7 +667,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
           mask = e > .5 ? 1 : 0;           // they walk in and out from under the card's edge
         }
         if (o.far) {                       // too far to travel: it melts away where it was, and another grows in its new place
-          const grown = inOut((e - .4) / .6); if (e < .4) size *= o.shy ? 0 : 1 - inOut(e / .4); else { x = hx + o.far[0] * (1 - grown); y = hy + o.far[1] * (1 - grown); z = hz + .04 * (1 - grown); size = p.r * grown; }
+          const grown = inOut((e - .4) / .6); if (e < .4) size *= o.shy && back ? 0 : 1 - inOut(e / .4);      // the front stays whole until the card is edge-on else { x = hx + o.far[0] * (1 - grown); y = hy + o.far[1] * (1 - grown); z = hz + .04 * (1 - grown); size = p.r * grown; }
         } else {
         x = lerp(x, hx, e) + o.sx * .05 * arc; y = lerp(y, hy, e) + o.sy * .05 * arc; z = lerp(z, hz, e) + arc * .05; size = lerp(size, p.r, e); }
         const j = e > 0 && e < 1 ? 1 : p.sheep !== undefined ? .3 : 0, f = frame >> 1;
@@ -677,7 +677,6 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
         { const m = .03 + p.r; y = clamp(y, -H / 2 + m, H / 2 - m); }
         if (rides && Math.abs(x) > W / 2) size = 0;
       }
-      if (o.shy && back && s < FLIP * .5 + .01) size = 0;
       if (rides && (o.on || !back)) { const q = x, c = Math.cos(turnBy), n = Math.sin(turnBy), up = z + THICK / 2; x = q * c + up * n; z = up * c - q * n - THICK / 2; ry += turnBy; }
       if ((o.kind === 'silver' || o.kind === 'white' && p.sheep === undefined) && b > 2 && wob(o.ph + 11, Math.floor(t * STEP / 3)) > .4) { tx += .3; ty -= .24; }   // a quick glint
       if (o.under) size *= 1 - inOut((t - T_RUN - .6) / .9);          // makes way for a letter
