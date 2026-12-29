@@ -124,7 +124,7 @@ const decor = () => [                     // between the greeting and the sheep,
   ...flower(-1.36, 1.9, 5, .04, 'black', 1), ...flower(1.36, 1.9, 3, .048, 'red', 1),
   ...pearls([[-1.13, 1.95], [1.13, 1.95]]).map(o => ({ ...o, r: .021 })), { x: -1.2, y: 1.97, r: .023, kind: 'silver', z: .012 }, { x: 1.2, y: 1.97, r: .023, kind: 'silver', z: .012 },
   { x: -1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }, { x: 1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }]
-  .map(o => ({ ...o, y: o.y + LOW + (o.y > 1.7 ? 0 : -.006) }));
+  .map(o => ({ ...o, y: o.y + LOW + (o.y > 1.7 ? 0 : -.036) }));
 // a sprig: a stem of seed beads with side shoots, a three-petal sequin flower with a bead on every petal, crystal buds at the shoots' tips
 const sprig = ({ stems, r, head: [hx, hy, pr, turn, kind], buds, br }, out = []) => {
   stems.forEach((pts, k) => {
@@ -172,8 +172,8 @@ const PETALS = [
   [1.150, -0.622, .252, [], 0],                 // room for the couture flower
   [-0.125, -0.875, .07, [[6, .07, .6, 'satin', .4]], .012]];
 const PETALS_BACK = [                    // the layered flower again, in reds, beside the big white one on the back
-  [-.988, LOW + .962, .106, [[5, .106, .98, 'redclear', .75], [5, .084, .92, 'redsatin', .75], [5, .0495, .9, 'redmirror', 1.38]], .0134],
-  [.6, LOW + 1.262, .094, [[6, .094, .72, 'ink', .35]], .0145]];
+  [-.988, LOW + .932, .106, [[5, .106, .98, 'redclear', .75], [5, .084, .92, 'redsatin', .75], [5, .0495, .9, 'redmirror', 1.38]], .0134],
+  [.6, LOW + 1.232, .094, [[6, .094, .72, 'ink', .35]], .0145]];
 const BURSTS = [[.765, .665, .343, 58, 3.08], [-.53, -.685, .36, 54, 3.08], [-.59, .655, .25, 34, 3.08], [.66, -.69, .23, 30, 3.08]];     // x, y, reach, threads, when it goes off
 const SKY = { threads: [], tubes: [], seeds: [], rings: [], loops: [], marks: [], fallen: [] };       // filled in below: each piece knows its burst, its angle and how far out it sits
 const frontFlowers = number => {
@@ -438,11 +438,11 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   const free = () => { let x, y, n = 0; do { x = rr(-HX, HX); y = rr(-HY - DOWN, HY); n++; } while ((Math.abs(x) < W / 2 + .07 && Math.abs(y) < H / 2 + .07) || (n < 60 && bits.some(o => Math.hypot(o.x - x, o.y - y) < .075))); return { x, y }; };
   // the vine on the back, a touch finer than on the front
   { const vine = document.createElementNS('http://www.w3.org/2000/svg', 'path'); vine.setAttribute('d', SWASH[1]); const L = vine.getTotalLength(), laid = [];
-    for (let l = 0; l <= L; l += .008) { const q = vine.getPointAtLength(l), x = q.x * .72, y = LOW + .964 + (Math.abs(q.y) - .67) * .62, n = laid.length; if (laid.some((o, i) => Math.hypot(o.x - x, o.y - y) < (i === n - 1 ? .0445 : .036)) || x < -.625 || covered(x, y, .02)) continue; laid.push({ x, y, r: .0152, z: .0152, kind: 'bead' }); }
+    for (let l = 0; l <= L; l += .008) { const q = vine.getPointAtLength(l), x = q.x * .72, y = LOW + .934 + (Math.abs(q.y) - .67) * .62, n = laid.length; if (laid.some((o, i) => Math.hypot(o.x - x, o.y - y) < (i === n - 1 ? .0445 : .036)) || x < -.625 || covered(x, y, .02)) continue; laid.push({ x, y, r: .0152, z: .0152, kind: 'bead' }); }
     for (let i = laid.length - 1; i >= 0; i--) if (!laid.some(o => o !== laid[i] && Math.hypot(o.x - laid[i].x, o.y - laid[i].y) < .06)) laid.splice(i, 1);      // no bead left on its own
     vine.setAttribute('d', 'M-32 -128C-58 -126 -80 -119 -97 -108C-136 -84 -157 -62 -157 -31C-157 0 -132 31 -104 48');      // round the white flower, clear of its petals
     const A = vine.getTotalLength(); for (let l = A; l >= 0;) {      // full-size beads by the petals, fading to a fine tail at the top like the shooting star
-      const q = vine.getPointAtLength(l), r = .0068 + .0084 * Math.min(1, l / A / .62); laid.push({ x: -.72 + q.x * .0015, y: LOW + 1.134 - q.y * .0015, r, z: .0152, kind: 'bead' }); l -= (.026 + r * 1.75) / .0015; }
+      const q = vine.getPointAtLength(l), r = .0068 + .0084 * Math.min(1, l / A / .62); laid.push({ x: -.72 + q.x * .0015, y: LOW + 1.104 - q.y * .0015, r, z: .0152, kind: 'bead' }); l -= (.026 + r * 1.75) / .0015; }
     wanted.push(...laid); }
   const pool = {}; bits.forEach(b => (pool[b.kind] ||= []).push(b));
   Object.values(pool).forEach(a => { for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } });
