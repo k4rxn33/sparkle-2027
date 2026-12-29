@@ -108,7 +108,7 @@ const decor = () => [                     // between the greeting and the sheep,
   ...twig(-.29, 1.136, 56, 'silver', 1.04), ...twig(.095, 1.2, 74, 'red', 1.04),
   // a light scatter of small sequins and beads around the sprigs
   ...[[-0.286, 1.376, .0070, 'silver'], [-0.252, 1.298, .0043, 'bead'], [-0.165, 1.398, .0048, 'white'], [-0.005, 1.376, .0086, 'white'], [0.027, 1.224, .0061, 'silver'], [0.055, 1.138, .0043, 'bead'], [-0.059, 1.128, .0077, 'silver'], [0.128, 1.348, .0043, 'bead'], [0.240, 1.376, .0077, 'silver'], [0.178, 1.115, .0048, 'white'], [0.430, 1.330, .0086, 'white'], [0.412, 1.202, .0054, 'silver'], [0.462, 1.115, .0070, 'silver'], [0.449, 1.408, .0043, 'bead'], [-0.343, 1.105, .0051, 'bead'], [-0.156, 0.959, .0061, 'white'], [0.092, 0.977, .0043, 'bead'], [0.320, 0.964, .0074, 'silver'], [0.508, 0.968, .0043, 'bead'], [-0.503, 1.389, .0067, 'silver'], [-0.561, 1.348, .0043, 'bead'], [0.737, 1.224, .0061, 'silver']].map(([x, y, r, kind]) => ({ x, y, r, kind, z: kind === 'bead' ? r + .003 : .004 })),
-  ...flower(-1.36, 1.9, 5, .04, 'silver', 1), ...flower(1.36, 1.9, 3, .048, 'red', 1),
+  ...flower(-1.36, 1.9, 5, .04, 'black', 1), ...flower(1.36, 1.9, 3, .048, 'red', 1),
   ...pearls([[-1.13, 1.95], [1.13, 1.95]]).map(o => ({ ...o, r: .021 })), { x: -1.2, y: 1.97, r: .023, kind: 'silver', z: .012 }, { x: 1.2, y: 1.97, r: .023, kind: 'silver', z: .012 },
   { x: -1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }, { x: 1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }]
   .map(o => ({ ...o, y: o.y + LOW + (o.y > 1.7 ? 0 : -.006) }));
@@ -143,7 +143,7 @@ const fenceBeads = () => {
 // the front is a night sky: round sequin flowers, folded-petal flowers, a beaded sprig, stars that climb, and stitched fireworks
 const FRONT = [
   [-1.150, 0.665, 5, 0.112, 'white', 3, 0.35],
-  [1.150, -0.660, 5, 0.112, 'silver', 0, 0.8], [1.150, -0.660, 5, 0.068, 'clear', 3, 1.43, .042],
+  [1.150, -0.660, 5, 0.112, 'silver', 0, 0.8],
   [-1.361, -0.106, 3, 0.026, 'red', 1, 1.66],
   [-1.370, -0.373, 5, 0.021, 'black', 1, 0.84],
   [0.891, 0.860, 3, 0.02, 'white', 1, 1.3],
@@ -157,6 +157,7 @@ const PETALS = [
   [0.165, -0.745, .205, [[5, .205, .98, 'clear', .3], [5, .165, .92, 'satin', .3], [5, .098, .9, 'mirror', .93]], .024],
   [1.228, 0.730, .17, [[6, .17, .72, 'ink', .1]], .026],
   [0.292, 0.598, .094, [[5, .094, .98, 'inkclear', .75], [5, .075, .92, 'ink', .75], [5, .044, .9, 'inkmirror', 1.38]], .0135],
+  [1.150, -0.660, .172, [[5, .172, .86, 'clear', 1.43], [5, .082, .8, 'mirror', .8]], .022, .085],      // see-through petals on top of the silver sequins
   [-0.125, -0.875, .07, [[6, .07, .6, 'satin', .4]], .012]];
 const PETALS_BACK = [                    // the layered flower again, in reds, beside the big white one on the back
   [-.988, LOW + .962, .106, [[5, .106, .98, 'redclear', .75], [5, .084, .92, 'redsatin', .75], [5, .0495, .9, 'redmirror', 1.38]], .0134],
@@ -372,7 +373,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     vec2 g=(p.xy+light.xy/light.z*max(up*1.3,.085)-vec2(0.,${(BASE + .016).toFixed(4)}))/${(VINE.gap * .93).toFixed(5)},c=floor(g+.5),a=abs(c);
     float post=step(abs(c.y-3.),3.1)*max(step(a.x,.1),step(abs(a.x-4.),.1)),bar=step(a.x,6.1)*max(step(abs(c.y-2.),.1),step(abs(c.y-5.),.1));
     return max(post,bar)*(1.-smoothstep(.30,.52,length(g-c)))*shadeOf;}`;
-  const sequinMat = (flat, enamel, film) => (...a) => { const m = shiny(...a); m.onBeforeCompile = q => { q.uniforms.eye = eye; q.uniforms.press = press; q.uniforms.light = light; q.uniforms.shadeOf = shadeOf;   // fx: tilt x, tilt y, masked by the card
+  const sequinMat = (flat, enamel) => (...a) => { const m = shiny(...a); m.onBeforeCompile = q => { q.uniforms.eye = eye; q.uniforms.press = press; q.uniforms.light = light; q.uniforms.shadeOf = shadeOf;   // fx: tilt x, tilt y, masked by the card
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec3 fx;uniform float press;varying float vRim,vMask,vSide;varying vec3 vAt;varying vec2 vDisc;')
       .replace('#include <beginnormal_vertex>', `vRim=${flat ? 'length(position.xy)' : '0.'};vMask=fx.z;vDisc=position.xy;vSide=1.-smoothstep(.0,.35,abs(normal.z));vAt=(instanceMatrix*vec4(position,1.)).xyz;vAt.z-=instanceMatrix[3].z*(1.-press);vec3 objectNormal=normalize(vec3(normal.xy+fx.xy*sign(normal.z)*step(.3,abs(normal.z)),normal.z));`)
       .replace('#include <project_vertex>', 'vec4 mvPosition=modelViewMatrix*vec4(vAt,1.);gl_Position=projectionMatrix*mvPosition;');
@@ -382,15 +383,15 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
         outgoingLight*=1.-.22*smoothstep(.86,1.,len);outgoingLight+=.17*smoothstep(.80,.86,len)*(1.-smoothstep(.90,.95,len))*smoothstep(-.2,1.,dot(d,vec2(.6,-.8)));      // the raised lip: a lit line, then its own shade
         float win=smoothstep(.0,.05,.76-len)*smoothstep(.0,.06,length(d-vec2(.2,-.24)-look*.3)-.8)*smoothstep(.1,.55,dot(d/max(len,.01),vec2(-.6,.8)));
         float kick=smoothstep(.0,.05,.8-len)*smoothstep(.0,.05,len-.7)*smoothstep(.86,.97,dot(d/max(len,.01),normalize(vec2(.6,-.8)+look*.6)));
-        outgoingLight=mix(outgoingLight,vec3(1.35),(win*.72+kick*.6)*(1.-vSide));${film ? 'diffuseColor.a=clamp(.46+.2*smoothstep(.8,.92,len)+win*.4+kick*.4+.2*vSide,0.,.95);' : ''}}` : '')+'if(vMask>.5)outgoingLight*=1.-rail(vAt);\n#include <opaque_fragment>').replace('#include <color_fragment>', `#include <color_fragment>\nif(vMask>.5&&onCard(vAt)<.004)discard;diffuseColor.rgb*=1.-.3*smoothstep(.95,1.,vRim);${flat ? 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.62+vec3(.012),vSide);' : ''}`);
-  }; m.customProgramCacheKey = () => 'sequin' + flat + !!enamel + !!film; if (film) { m.transparent = true; m.depthWrite = false; m.side = THREE.FrontSide; } return m; };
+        outgoingLight=mix(outgoingLight,vec3(1.35),(win*.72+kick*.6)*(1.-vSide));}` : '')+'if(vMask>.5)outgoingLight*=1.-rail(vAt);\n#include <opaque_fragment>').replace('#include <color_fragment>', `#include <color_fragment>\nif(vMask>.5&&onCard(vAt)<.004)discard;diffuseColor.rgb*=1.-.3*smoothstep(.95,1.,vRim);${flat ? 'diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*.62+vec3(.012),vSide);' : ''}`);
+  }; m.customProgramCacheKey = () => 'sequin' + flat + !!enamel; return m; };
   const sealMat = shiny(.85, .16, 1.7); sealMat.color.set(0xeceef4); sealMat.transparent = true;
   const seal = new THREE.Mesh(disc, sealMat); seal.renderOrder = 6; envl.add(seal);
   const curl = { value: 0 }; sealMat.onBeforeCompile = q => { q.uniforms.curl = curl;                  // it bends like a scrap of paper in the wind
     q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nuniform float curl;').replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\nobjectNormal=normalize(objectNormal-vec3((position.x+position.y)*curl,(position.x+position.y)*curl,0.)*sign(normal.z));')
       .replace('#include <begin_vertex>', '#include <begin_vertex>\ntransformed.z+=curl*.5*(position.x+position.y)*(position.x+position.y);'); };
 
-  const tint = { silver: ['#f1f3f8', '#dfe3ec', '#cfd6e4'], clear: ['#f6f8fd'], white: ['#e2e3e9', '#e6e6eb', '#dcdee6'], red: ['#c40318', '#a80014', '#d80a22'], black: ['#020203', '#050506'], bead: ['#ffffff', '#e8ebf2'], pearl: ['#dcdde2', '#d3d5db'] };
+  const tint = { silver: ['#f1f3f8', '#dfe3ec', '#cfd6e4'], white: ['#e2e3e9', '#e6e6eb', '#dcdee6'], red: ['#c40318', '#a80014', '#d80a22'], black: ['#020203', '#050506'], bead: ['#ffffff', '#e8ebf2'], pearl: ['#dcdde2', '#d3d5db'] };
   seed = -1754318249;                       // keeps the number's colours the same from edit to edit
   const bits = numberPoints(), wanted = [];
   COATS.forEach(([kind, wool, face], k) => sheepParts.forEach(p => wanted.push({ ...p, sheep: k, kind: p.bead ? 'bead' : p.head ? face : kind, tint: p.bead ? null : p.head ? FACE[face] : wool })));
@@ -431,12 +432,12 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   const sheet = new THREE.Group(); sheet.position.z = THICK / 2 + .005; hands[1].add(sheet);       // the face that sequins and letters lie on
   const meshes = {}, col = new THREE.Color();
   rest.mark = () => bits.forEach(o => { o.under = !!o.to.stay && rest.lines.some(q => o.x > q.l && o.x < q.r && o.y < q.t && o.y > q.b); }); rest.mark();
-  const kinds4 = [['silver', disc, sequinMat(true)(1, .22, 1.15), ['silver']], ['gloss', disc, sequinMat(true)(0, .2, .8), ['red', 'black']], ['enamel', disc, sequinMat(true, true)(.06, .07, .8), ['white']], ['film', disc, sequinMat(true, true, true)(.06, .07, .8), ['clear']], ['bead', ball, sequinMat(false)(1, .14, 1.7), ['bead']], ['pearl', ball, sequinMat(false)(.35, .06, 1.35), ['pearl']]];
+  const kinds4 = [['silver', disc, sequinMat(true)(1, .22, 1.15), ['silver']], ['gloss', disc, sequinMat(true)(0, .2, .8), ['red', 'black']], ['enamel', disc, sequinMat(true, true)(.06, .07, .8), ['white']], ['bead', ball, sequinMat(false)(1, .14, 1.7), ['bead']], ['pearl', ball, sequinMat(false)(.35, .06, 1.35), ['pearl']]];
   const build = (n, geo, mat, mine, home) => {
     if (!mine.length) return null;
     const m = new THREE.InstancedMesh(geo, mat, mine.length);
     mine.forEach((b, i) => { b.mesh = m; b.i = i; m.setColorAt(i, col.set(b.to.tint || tint[b.kind][(rnd() * tint[b.kind].length) | 0])); });
-    m.castShadow = !mat.transparent; m.frustumCulled = false; m.renderOrder = mat.transparent ? 4.5 : 4;
+    m.castShadow = true; m.frustumCulled = false; m.renderOrder = 4;
     m.geometry = geo.clone(); m.geometry.setAttribute('fx', m.fx = new THREE.InstancedBufferAttribute(new Float32Array(mine.length * 3), 3)); home.add(m); meshes[n] = m; return m;
   };
   for (const [n, geo, mat, kinds] of kinds4) for (const stay of [0, 1]) build(n + stay, geo, mat, bits.filter(b => kinds.includes(b.kind) && !!b.to.stay === !!stay), stay ? flatland : sheet);
@@ -452,7 +453,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
       const mine = bits.filter(b => b.on && !b.clone && kinds.includes(b.kind)); if (!mine.length) continue;
       const m = new THREE.InstancedMesh(geo.clone(), mat, mine.length), fx = new Float32Array(mine.length * 3);
       mine.forEach((b, i) => { m.setMatrixAt(i, m4.makeScale(b.r, b.r, b.r).setPosition(b.x, b.y, b.lift)); m.setColorAt(i, c.set(tint[b.kind][i % tint[b.kind].length])); const q = b.kind === 'silver' ? 1 : .3; if (geo === disc) { fx[i * 3] = b.tx * q; fx[i * 3 + 1] = b.ty * q; } });
-      m.geometry.setAttribute('fx', new THREE.InstancedBufferAttribute(fx, 3)); m.castShadow = !mat.transparent; m.frustumCulled = false; m.renderOrder = mat.transparent ? 4.5 : 4; keepsake.add(m);
+      m.geometry.setAttribute('fx', new THREE.InstancedBufferAttribute(fx, 3)); m.castShadow = true; m.frustumCulled = false; m.renderOrder = 4; m.userData.mine = mine; keepsake.add(m);
     } }
 
 
@@ -547,8 +548,8 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     Object.assign(finish, { inkclear: [finish.clear[0], finish.clear[1].clone(), '#0c0c10'], inkmirror: [finish.mirror[0], finish.mirror[1], '#4a4b54'] }); finish.inkclear[1].opacity = .62;
     for (const [plants, start] of [[PETALS, 2.95], [PETALS_BACK, T_FLIP + 1.75]]) { if (plants === PETALS_BACK) { host = rear; bank = rearPieces; }
     const leaves = {}, hearts = [];
-    plants.forEach(([x, y, , layers, bead], f) => { const at = start + f * .16; layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: .004 + k * .02 + (i % 2) * .0035 + i * .0004, at: at + k * .14 + i * .025, tint: finish[kind][2] }); });
-      hearts.push({ x, y, r: bead, z: layers.length * .02 + bead * .75, at: at + .4 }); for (let i = 0; i < 6; i++) hearts.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: layers.length * .02 + bead * .5, at: at + .45 }); });
+    plants.forEach(([x, y, , layers, bead, up = 0], f) => { const at = start + f * .16; layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: up + .004 + k * .02 + (i % 2) * .0035 + i * .0004, at: at + k * .14 + i * .025, tint: finish[kind][2] }); });
+      hearts.push({ x, y, r: bead, z: up + layers.length * .02 + bead * .75, at: at + .4 }); for (let i = 0; i < 6; i++) hearts.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * .02 + bead * .5, at: at + .45 }); });
     const pop = (o, T) => { const q = clamp((T - o.at) / .6); return q <= 0 ? 0 : 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2); };
     for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(0, 0, o.a)), K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * .55 * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; }
     stitched(ball, shiny(1, .1, 1.7), hearts, (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.identity(), K.setScalar(Math.max(o.r * g, 1e-5))); });
@@ -599,6 +600,10 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     for (const n in meshes) meshes[n].instanceMatrix.needsUpdate = meshes[n].fx.needsUpdate = true;
   };
 
+  let glintKey = null; const twinkle = T => {       // the kept front glitters like the back: same steps, same quick glints
+    const frame = Math.floor(T * STEP), f = frame >> 1, g = Math.floor(frame / 3); if (f + g / 1e6 === glintKey) return; glintKey = f + g / 1e6;
+    for (const m of keepsake.children) { const mine = m.userData.mine, fx = m.geometry.attributes.fx; if (mine[0].kind === 'bead' || mine[0].kind === 'pearl') continue;
+      mine.forEach((o, i) => { const q = o.kind === 'silver' ? 1 : .3, on = q === 1 && wob(o.ph + 11, g) > .4 ? 1 : 0; fx.setXY(i, (o.tx + wob(o.ph + 3, f) * .12 + .3 * on) * q, (o.ty + wob(o.ph + 5, f) * .12 - .24 * on) * q); }); fx.needsUpdate = true; } };
   const frameView = (near, close, words) => {
     cam.fov = lerp(9, 26, near); let d = lerp(Math.max(2.2, 1.85 / cam.aspect), Math.max(1.42, 1.8 / cam.aspect), close) / Math.tan(cam.fov * Math.PI / 360);
     d *= lerp(1, rest.scale, words); const h = innerHeight, lift = rest.lift * words;      // once the card rests it makes room for the words
@@ -645,6 +650,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     shades.forEach((q, i) => { q.visible = (i ? -facing : facing) > 0; q.material.opacity = .42 * inOut(firm); }); shadeOf.value = T > T_RUN - .3 ? .55 * inOut(firm) : 0;
     for (const n in meshes) meshes[n].castShadow = n.endsWith('1') ? T < T_FORMED : (flipped ? facing < 0 : facing > 0);
     keepsake.children.forEach(m => { m.castShadow = facing > 0; }); placeSky(T); sky.children.forEach(m => { m.castShadow = m.userData.shadow && facing > 0; }); rear.children.forEach(m => { m.castShadow = m.userData.shadow && facing < 0; });
+    if (flipped && facing > 0) twinkle(T);
     placeSequins(T, time);
     gl.render(scene, cam);
   };
