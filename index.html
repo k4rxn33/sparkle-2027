@@ -68,7 +68,7 @@ const STEP = 11;                       // stop-motion frames per second
 
 const THICK = .023;                     // thickness of the card
 const W = 3.1, H = 2.1;                // postcard size
-const SHEEP = 6, GAP = .86, LOW = -H / 2, BASE = LOW + .19;   // where sheep and fence stand
+const SHEEP = 6, GAP = .92, LOW = -H / 2, BASE = LOW + .19;   // where sheep and fence stand
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -430,6 +430,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const mid = h / 2 - rest.lift, u = H / tall; const line = Math.max(mid + tall / 2 + gap, h / 2 + h * (H + .14) / (4 * Math.max(2.2, 1.85 / (w / h))) + 10);
     $('open').firstElementChild.style.top = Math.min(line + Math.max(4, h * .009), h - 40) + 'px'; hint.style.top = Math.min(mid + tall / 2 + gap, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // both instructions sit right under the envelope and the card
     rest.lines = [hint, ...wish.children].flatMap(p => { const g = document.createRange(); g.selectNodeContents(p); return [...g.getClientRects()]; }).map(q => ({ l: (q.left - w / 2 - 5) * u, r: (q.right - w / 2 + 5) * u, t: (mid - q.top + 4) * u, b: (mid - q.bottom - 4) * u }));      // so that no sequin lies on a letter
+    rest.floor = (mid - h) * u; rest.wide = w / 2 * u; rest.heap?.();
     rest.mark?.();
   };
   layout();
@@ -521,7 +522,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), K = new THREE.Vector3();
   const LOOP = SHEEP * GAP;
   const LEAP = .36, LAND = .27;                         // it runs up until it just covers the end of the fence, then springs
-  const amble = d => d - .36 * GAP / 6.2832 * (Math.sin((d + .05) / GAP * 6.2832) - Math.sin(.05 / GAP * 6.2832));      // they gather themselves at the fence, sweep over it and slow down again as they land
+  const amble = d => d - .36 * GAP / 6.2832 * (Math.sin((d + .135) / GAP * 6.2832) - Math.sin(.135 / GAP * 6.2832));      // they gather themselves at the fence, sweep over it and slow down again as they land
   const pose = (k, run) => {                // where sheep k is
     const x = ((k * GAP - 1.29 + amble(run * .62) + LOOP / 2) % LOOP + LOOP) % LOOP - LOOP / 2;
     const u = (x + LEAP) / (LEAP + LAND), air = u > 0 && u < 1, go = clamp(run / .12);            // all of them stand still until the run starts
@@ -650,19 +651,36 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     for (const { m, list } of embers) { m.visible = e0 > 0 && e0 < 3.2; if (!m.visible) continue; list.forEach((o, i) => { const e = e0 - o.late, k = e <= 0 ? 1e-5 : o.r * 1.1 * Math.min(1, e * 14), w = o.tube ? k * .27 : k;
       m.setMatrixAt(i, M.compose(P.set(o.s * W * .24 + o.vx * spent(Math.max(0, e)) / AIR, mouth(BANG + o.late) + went(o.vy, Math.max(0, e)) - stage.position.y, .36), Q.setFromEuler(E.set(o.tube ? 0 : 5 * e + o.s * 9, 0, o.s * 5 + o.spin * e)), K.set(k, w, o.tube ? w : k))); }); m.instanceMatrix.needsUpdate = true; } };
   const flipAngle = T => Math.PI * cubic((T - T_FLIP) / FLIP);
-  // crumbs: every jump shakes a few tiny sequins out of the wool: two or three as it heaves off, some trickling over the fence, a puff as it flops down
-  const crumbs = (() => { const m = new THREE.InstancedMesh(disc, shiny(.8, .14, 1.45), 24); m.frustumCulled = false; m.renderOrder = 6; for (let i = 0; i < 24; i++) m.setColorAt(i, col.set('#ffffff')); rear.add(m); return m; })();
-  const shed = [[-LEAP + .04, 4, .02, .35, .4], [0, 5, .22, .02, .15], [LAND, 15, .05, .68, .62]];      // where it happens, how many, from how high, thrown up by at least, and at most this much more
+  // crumbs: every jump shakes a few tiny sequins out of the wool. They fall off the card and pile up along the foot of the screen like snow, round and on top of the last line of text
+  const shed = [[-LEAP + .04, 4, .02, .35, .4], [0, 5, .22, .02, .15], [LAND, 13, .05, .68, .62]], EACH = 22, JUMPS = 42;      // where it happens, how many, from how high, thrown up by at least, and at most this much more
+  const crumbs = new THREE.InstancedMesh(disc, shiny(.8, .14, 1.45), EACH * JUMPS), crumb = []; crumbs.frustumCulled = false; crumbs.renderOrder = 6; flatland.add(crumbs);
   const whenAt = far => { let lo = 0, hi = far + 1; for (let i = 0; i < 26; i++) { const mid = (lo + hi) / 2; if (amble(mid) < far) lo = mid; else hi = mid; } const run = lo / .62; return run < .64 ? Math.sqrt(run * 4) : run / .8 + .8; };
-  let shedKey = {}; const placeCrumbs = (r0, run) => { let i = 0; const now = amble(run * .62), dice = (n, j, k) => { const v = Math.sin(n * 31.7 + j * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); };
-    shed.forEach(([X, many, high, up, more], w) => { const n = Math.floor((now - X - 1.29) / GAP), far = X + 1.29 + n * GAP, key = w + ':' + n, k = ((-n % SHEEP) + SHEEP) % SHEEP, live = r0 > 0 && far > 0, e = live ? r0 - (shedKey[key] ??= whenAt(far)) : -1;
-      for (let j = 0; j < many; j++, i++) { const h = c => dice(n, j + w * 20, c), age = e - (w === 1 ? .16 * h(7) : .05 * h(7)), life = .75 + .4 * h(6), ground = BASE - .035 + .05 * h(5);
-        if (age <= 0 || age >= life) { crumbs.setMatrixAt(i, M.makeScale(1e-5, 1e-5, 1e-5)); continue; }
-        const y0 = BASE + high + .14 * h(1), v = up + more * h(2), hit = (v + Math.sqrt(v * v + 5.6 * Math.max(0, y0 - ground))) / 2.8, after = age - hit, hop = .28 * (2.8 * hit - v), y = after < 0 ? y0 + v * age - 1.4 * age * age : ground + Math.max(0, hop * after - 1.4 * after * after), roll = Math.min(age, hit + .15);
-        const turning = clamp(1 - after / .2), size = (.0135 + .0085 * h(4)) * Math.min(1, (life - age) * 5);
-        crumbs.setMatrixAt(i, M.compose(P.set(clamp(X + (w === 0 ? -.12 - .16 * h(0) - (.08 + .35 * h(3)) * roll : w === 1 ? -.24 + .3 * h(0) - (.05 + .2 * h(3)) * roll : (j % 3 ? 1 : -1) * (.17 + .1 * h(0) + (.14 + .5 * h(3)) * roll) + .1 * roll), -W / 2 + .06, W / 2 - .06), y, w ? .16 : .03), Q.setFromEuler(E.set(Math.sin(age * 13 + j) * 1.1 * turning, Math.cos(age * 11 + j * 2) * 1.1 * turning, 0)), K.setScalar(size)));
-        crumbs.setColorAt(i, col.set(COATS[k][1] === '#2b2b33' ? '#565662' : j % 4 === 3 ? '#ffffff' : k === 2 ? '#ff2438' : COATS[k][1])); } });
-    crumbs.instanceMatrix.needsUpdate = crumbs.instanceColor.needsUpdate = true; };
+  rest.heap = () => {                       // works out beforehand where each one will come to lie
+    const floor = rest.floor + .01, wide = rest.wide, step = .012, cols = Math.ceil(2 * wide / step), top = new Float32Array(cols).fill(floor), px = 2 * wide / innerWidth, last = rest.lines[rest.lines.length - 1], own = rest.lines.filter(q => q.b < last.t), foot = { l: Math.min(...own.map(q => q.l)) + 17 * px, r: Math.max(...own.map(q => q.r)) - 17 * px, t: Math.max(...own.map(q => q.t)) - 3 * px }, sky = Math.min(...rest.lines.filter(q => q.b >= last.t).map(q => q.b)) - .1, room = Math.max(.05, sky - foot.t),
+      cap = x => { const rough = .03 * Math.sin(x * 7.3 + 1) + .02 * Math.sin(x * 17 + 2), out = Math.max(foot.l - x, x - foot.r), across = (x - foot.l) / (foot.r - foot.l) * 2 - 1;
+        return out < 0 ? Math.min(sky, foot.t + .045 + Math.min(.15, room * .75) * Math.sqrt(Math.max(0, 1 - across * across)) + rough * .4) : Math.min(sky, floor + .03 + (sky - floor) * .97 * inOut(out / Math.min(1.15, wide - foot.r + .25)) + rough); };      // drifts: a little cap of snow on the words, and banks that rise from them towards the sides
+    const dice = (n, k) => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, col0 = x => clamp(Math.floor((x + wide) / step), 0, cols - 1), high = (x, w) => { let m = -9; for (let c = col0(x - w), e = col0(x + w); c <= e; c++) m = Math.max(m, top[c]); return m; };
+    for (let c = col0(foot.l), e = col0(foot.r); c <= e; c++) top[c] = foot.t - .02;
+    crumb.length = 0; let full = false;
+    for (let c = 0; c < JUMPS; c++) shed.forEach(([X, many, up0, up, more], w) => { for (let j = 0; j < many; j++) {
+      const id = crumb.length, h = k => dice(id + 1, k), k = ((1 - c) % SHEEP + SHEEP) % SHEEP, o = { r: .016 + .011 * h(4), late: (w === 1 ? .2 : .06) * h(7), v: up + more * h(2), y0: BASE + up0 + .14 * h(1), a: h(8) * 6.28, tx: (h(9) - .5) * .9, ty: (h(10) - .5) * .9, z: w ? .16 : .03 };
+      o.x0 = X + (w === 0 ? -.12 - .16 * h(0) : w === 1 ? -.24 + .3 * h(0) : (j % 3 ? 1 : -1) * (.17 + .1 * h(0)));
+      const long = (o.v + Math.sqrt(o.v * o.v + 5.6 * (o.y0 - floor))) / 2.8, side = w === 0 ? -.08 - .45 * h(3) : w === 1 ? .3 - .7 * h(3) : (j % 3 ? 1 : -1) * (.1 + .6 * h(3)); let x = clamp(o.x0 + side * long, -wide + .03, wide - .03);
+      for (let i = 0; i < 600 && !full; i++) {      // rolls downhill until it finds a hollow
+        const here = high(x, o.r * .7), l = x - o.r * 1.3 < -wide + .02 ? 9 : high(x - o.r * 1.3, o.r * .7), g = x + o.r * 1.3 > wide - .02 ? 9 : high(x + o.r * 1.3, o.r * .7), low = Math.min(l, g); if (low > here - o.r * .5) break; x += (l === g ? (h(5) < .5 ? -1 : 1) : l < g ? -1 : 1) * o.r * 1.3; }
+      let base = high(x, o.r * .7); if (!full && base + o.r > cap(x)) { let most = 0; for (let i = 0; i < 60; i++) { const g = clamp(o.x0 + (h(20 + i) * 2 - 1) * 2.2, -wide + .03, wide - .03), spare = cap(g) - high(g, o.r * .7) - o.r; if (spare > most) { most = spare; x = g; } } if (!most) full = true; base = high(x, o.r * .7); }
+      if (full) { base = floor; x = (h(11) < .5 ? -1 : 1) * lerp(foot.r + .15, wide - .05, h(12)); }      // the drifts are done: the rest sink into them
+      else for (let q = col0(x - o.r * .75), e = col0(x + o.r * .75); q <= e; q++) top[q] = Math.max(top[q], base + o.r * 1.15);
+      o.x = x; o.y = base + o.r * .62; o.long = (o.v + Math.sqrt(Math.max(.01, o.v * o.v + 5.6 * (o.y0 - o.y)))) / 2.8; o.state = -1;
+      crumbs.setColorAt(id, col.set(k === 4 ? '#565662' : j % 4 === 3 ? '#ffffff' : k === 2 ? '#ff2438' : COATS[k][1])); crumb.push(o); } });
+    crumbs.instanceColor.needsUpdate = true; };
+  rest.heap(); let front = false; const since = {}, placeCrumbs = (r0, run) => { crumbs.visible = r0 > 0; if (!crumbs.visible) return; const now = amble(run * .62); let id = 0, moved = false;
+    for (let c = 0; c < JUMPS; c++) shed.forEach(([X, many], w) => { const latest = Math.floor((now - X - 1.29) / GAP) + 1, n = c + JUMPS * Math.floor((latest - c) / JUMPS), far = X + 1.29 + (n - 1) * GAP, live = n >= 0 && far > 0, from = live ? since[w + ':' + n] ??= whenAt(far) : 0;      // when the heap is done the oldest ones, deep inside it, fall again
+      for (let j = 0; j < many; j++, id++) { const o = crumb[id], age = live ? r0 - from - o.late : -1, state = age <= 0 ? 0 : age >= o.long ? 1 : 2; if (state === o.state && state < 2) continue; o.state = state; moved = true;
+        if (!state) { crumbs.setMatrixAt(id, M.makeScale(1e-5, 1e-5, 1e-5)); continue; }
+        const q = Math.min(1, age / o.long), y = state === 1 ? o.y : o.y0 + o.v * age - 1.4 * age * age, left = (1 - q) * o.long, size = front && y > LOW - .04 ? 1e-5 : o.r * Math.min(1, .7 + age);
+        crumbs.setMatrixAt(id, M.compose(P.set(lerp(o.x0, o.x, q), y, lerp(o.z, .03 + .02 * o.a / 6.28, q)), Q.setFromEuler(E.set(o.tx + Math.sin(left * 9 + o.a) * Math.min(1, left * 3) * .9, o.ty + Math.sin(left * 7 + o.a * 2) * Math.min(1, left * 3) * 1.1, 0)), K.setScalar(size))); } });
+    if (moved) crumbs.instanceMatrix.needsUpdate = true; };
   const placeSequins = (T, time) => {
     const stop = T >= T_FLIP + FLIP, frame = Math.floor(T * STEP), t = stop ? frame / STEP : T;
     const key = stop ? 's' + frame : 'f' + T; if (key === lastKey) return; lastKey = key;
@@ -756,7 +774,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     light.value.copy(sun.position).applyQuaternion(sheet.getWorldQuaternion(Q).invert()).normalize();
     const flipped = T > T_FLIP + FLIP / 2; keepsake.visible = flipped;
     // only what lies on the side we are looking at casts a shadow, so nothing shines through from the other side; shadows fade while the card is turned away
-    const facing = Math.cos(turn.rotation.y + hands[0].rotation.y), firm = clamp((Math.abs(facing) - .8) / .17);
+    const facing = Math.cos(turn.rotation.y + hands[0].rotation.y), firm = clamp((Math.abs(facing) - .8) / .17); front = facing > 0;
     shades.forEach((q, i) => { q.visible = (i ? -facing : facing) > 0; q.material.opacity = .42 * inOut(firm); }); shadeOf.value = T > T_RUN ? .55 * inOut(firm) : 0;
     for (const n in meshes) meshes[n].castShadow = n.endsWith('1') ? T < T_FORMED : (flipped ? facing < 0 : facing > 0);
     keepsake.children.forEach(m => { m.castShadow = facing > 0; }); placeSky(T); sky.children.forEach(m => { m.castShadow = m.userData.shadow && facing > 0; }); rear.children.forEach(m => { m.castShadow = m.userData.shadow && facing < 0; });
