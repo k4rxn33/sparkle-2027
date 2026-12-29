@@ -667,7 +667,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
           mask = e > .5 ? 1 : 0;           // they walk in and out from under the card's edge
         }
         if (o.far) {                       // too far to travel: it melts away where it was, and another grows in its new place
-          const grown = inOut((e - .4) / .6); if (e < .4) size *= o.shy && back ? 0 : 1 - inOut(e / .4);      // the front stays whole until the card is edge-on else { x = hx + o.far[0] * (1 - grown); y = hy + o.far[1] * (1 - grown); z = hz + .04 * (1 - grown); size = p.r * grown; }
+          const grown = inOut((e - .4) / .6); if (e < .4) size *= o.shy && back ? 0 : 1 - inOut(e / .4); else { x = hx + o.far[0] * (1 - grown); y = hy + o.far[1] * (1 - grown); z = hz + .04 * (1 - grown); size = p.r * grown; }
         } else {
         x = lerp(x, hx, e) + o.sx * .05 * arc; y = lerp(y, hy, e) + o.sy * .05 * arc; z = lerp(z, hz, e) + arc * .05; size = lerp(size, p.r, e); }
         const j = e > 0 && e < 1 ? 1 : p.sheep !== undefined ? .3 : 0, f = frame >> 1;
