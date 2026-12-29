@@ -143,7 +143,7 @@ const fenceBeads = () => {
 // the front is a night sky: round sequin flowers, folded-petal flowers, a beaded sprig, stars that climb, and stitched fireworks
 const FRONT = [
   [-1.150, 0.665, 5, 0.112, 'white', 3, 0.35],
-  [1.150, -0.660, 5, 0.112, 'silver', 0, 0.8],
+  [1.150, -0.660, 5, 0.088, 'silver', 0, 0.8, .006],
   [-1.361, -0.106, 3, 0.026, 'red', 1, 1.66],
   [-1.370, -0.373, 5, 0.021, 'black', 1, 0.84],
   [0.891, 0.860, 3, 0.02, 'white', 1, 1.3],
@@ -157,7 +157,8 @@ const PETALS = [
   [0.165, -0.745, .205, [[5, .205, .98, 'clear', .3], [5, .165, .92, 'satin', .3], [5, .098, .9, 'mirror', .93]], .024],
   [1.228, 0.730, .17, [[6, .17, .72, 'ink', .1]], .026],
   [0.292, 0.598, .094, [[5, .094, .98, 'inkclear', .75], [5, .075, .92, 'ink', .75], [5, .044, .9, 'inkmirror', 1.38]], .0135],
-  [1.150, -0.660, .172, [[5, .172, .86, 'lowclear', 1.43], [5, .082, .8, 'lowmirror', .8]], .022, .006],      // see-through petals on top of the silver sequins
+  [1.150, -0.660, .238, [[5, .238, 1.02, 'flatclear', 1.43]], 0],                                                // see-through petals, silver sequins on them, see-through petals again
+  [1.150, -0.660, .138, [[5, .138, .88, 'lowclear', 1.43]], .025, .012],
   [-0.125, -0.875, .07, [[6, .07, .6, 'satin', .4]], .012]];
 const PETALS_BACK = [                    // the layered flower again, in reds, beside the big white one on the back
   [-.988, LOW + .962, .106, [[5, .106, .98, 'redclear', .75], [5, .084, .92, 'redsatin', .75], [5, .0495, .9, 'redmirror', 1.38]], .0134],
@@ -548,13 +549,14 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     Object.assign(finish, { inkclear: [finish.clear[0], finish.clear[1].clone(), '#0c0c10'], inkmirror: [finish.mirror[0], finish.mirror[1], '#4a4b54'] }); finish.inkclear[1].opacity = .62;
     // petals resting among thick sequins: they lie at the sequins' own height, and only the depth test takes them to be a little higher, so nothing cuts into them
     const nestle = m => { const q = m.clone(); q.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 over=projectionMatrix*(mvPosition+vec4((modelViewMatrix*vec4(0.,0.,.036,0.)).xyz,0.));gl_Position.z=over.z/over.w*gl_Position.w;'); }; q.customProgramCacheKey = () => 'nestle'; return q; };
-    for (const k of ['clear', 'mirror']) finish['low' + k] = [finish[k][0], nestle(finish[k][1]), finish[k][2]];
+    finish.flatclear = finish.clear;       // lies flat on the card, under everything
+    for (const k of ['clear']) finish['low' + k] = [finish[k][0], nestle(finish[k][1]), finish[k][2]];
     for (const [plants, start] of [[PETALS, 2.95], [PETALS_BACK, T_FLIP + 1.75]]) { if (plants === PETALS_BACK) { host = rear; bank = rearPieces; }
     const leaves = {}, hearts = [], lowly = [];
-    plants.forEach(([x, y, , layers, bead, up = 0], f) => { const rise = up ? .008 : .02, into = up ? lowly : hearts; const at = start + f * .16; layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: up + .004 + k * rise + (i % 2) * .0035 + i * .0004, at: at + k * .14 + i * .025, tint: finish[kind][2] }); });
-      into.push({ x, y, r: bead, z: up + layers.length * rise + bead * .75, at: at + .4 }); for (let i = 0; i < 6; i++) into.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * rise + bead * .5, at: at + .45 }); });
+    plants.forEach(([x, y, , layers, bead, up = 0], f) => { const rise = up ? .008 : .02, into = up ? lowly : hearts; const at = start + f * .16; layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: kind === 'flatclear' ? .0015 + i * .0003 : up + .004 + k * rise + (i % 2) * .0035 + i * .0004, at: at + k * .14 + i * .025, tint: finish[kind][2] }); });
+      if (bead) into.push({ x, y, r: bead, z: up + layers.length * rise + bead * .75, at: at + .4 }); for (let i = 0; bead && i < 6; i++) into.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * rise + bead * .5, at: at + .45 }); });
     const pop = (o, T) => { const q = clamp((T - o.at) / .6); return q <= 0 ? 0 : 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2); };
-    for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(0, 0, o.a)), K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * .55 * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; }
+    for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(0, 0, o.a)), K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * (f === 'flatclear' ? .02 : .55) * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; }
     for (const [list, mat] of [[hearts, shiny(1, .1, 1.7)], [lowly, nestle(shiny(1, .1, 1.7))]]) if (list.length) stitched(ball, mat, list, (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.identity(), K.setScalar(Math.max(o.r * g, 1e-5))); });
     }
   }
