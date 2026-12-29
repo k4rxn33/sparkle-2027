@@ -119,28 +119,33 @@ const fenceBeads = () => {
 };
 
 // ---- the number: strokes packed with sequins, hairlines strung with beads ----
-// the front is a small night sky: a few very large blooms, small ones scattered at random, a shower of shooting stars and star dust
+// the front is a night sky: round sequin flowers, folded-petal flowers, a beaded sprig, stars that climb, and stitched fireworks
 const FRONT = [
   [-0.600, 0.665, 5, 0.112, 'white', 3, 0.35],
-  [1.130, -0.660, 5, 0.112, 'red', 3, 0.8],
-  [0.630, 0.670, 5, 0.098, 'black', 1, 0.2],
-  [-1.160, -0.680, 3, 0.122, 'silver', 3, 1.0],
-  [0.120, -0.740, 5, 0.086, 'white', 3, 1.1],
-  [-1.230, 0.620, 3, 0.078, 'red', 1, 2.0],
-  [1.240, 0.620, 3, 0.066, 'silver', 1, 0.3],
-  [0.565, -0.654, 5, 0.05, 'white', 1, 1.72],
-  [-1.230, 0.218, 3, 0.036, 'white', 1, 1.77],
+  [1.130, -0.660, 5, 0.112, 'red', 0, 0.8], [1.130, -0.660, 5, 0.068, 'red', 3, 1.43, .042],
   [-1.361, -0.106, 3, 0.026, 'red', 1, 1.66],
-  [-0.178, -0.837, 5, 0.024, 'black', 1, 0.82],
   [-1.370, -0.373, 5, 0.021, 'black', 1, 0.84],
-  [0.891, 0.800, 3, 0.02, 'white', 1, 1.3],
-  [0.045, -0.465, 3, 0.028, 'red', 1, 1.65]];
+  [0.891, 0.860, 3, 0.02, 'white', 1, 1.3],
+  [0.085, -0.475, 3, 0.028, 'red', 1, 1.65]];
+// folded petals: x, y, reach, then the layers from the bottom up: [petals, length, width, finish, turn]; last the bead in the middle
+const PETALS = [
+  [-1.130, -0.665, .235, [[8, .235, .46, 'mirror', .2], [8, .15, .5, 'mirror', .59]], .034],
+  [0.215, -0.745, .205, [[5, .205, .98, 'clear', .3], [5, .165, .92, 'satin', .3], [5, .098, .9, 'mirror', .93]], .024],
+  [1.215, 0.640, .17, [[6, .17, .72, 'ink', .1]], .026],
+  [-0.115, -0.875, .07, [[6, .07, .6, 'satin', .4]], .012]];
 const METEORS = [                        // flower at the head, where the tail begins, how far it bows; every one climbs, ever steeper, for a rising year
   { head: [.3, .825, 3, .037, 'red', 1, .2], end: [-.24, .485], bow: .075 },
-  { head: [-.31, -.472, 5, .036, 'black', 1, .4], end: [-.86, -.88], bow: .08 },
   { head: [1.3, .1, 3, .042, 'white', 1, .9], end: [.84, -.36], bow: .07 }];
+const BURSTS = [[.765, .655, .37, 58, 3.45], [-.53, -.685, .36, 54, 3.75], [-1.185, .63, .25, 34, 4.05], [.66, -.69, .23, 30, 4.25]];     // x, y, reach, threads, when it goes off
+const SKY = { threads: [], tubes: [], seeds: [], rings: [], loops: [], marks: [] };       // filled in below: each piece knows its burst, its angle and how far out it sits
 const frontFlowers = number => {
-  const out = FRONT.flatMap(f => flower(...f)), clear = (x, y, r, gap) => out.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap), trails = [];
+  const out = FRONT.flatMap(([x, y, n, r, kind, beads, turn, up = 0]) => flower(x, y, n, r, kind, beads, turn).map(o => ({ ...o, z: o.z + up })));
+  { // the sprig: a stem of seed beads with one side shoot, a sequin flower with a bead on every petal, two crystal buds
+    const stem = (pts, r) => { const c = new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0))), n = Math.round(c.getLength() / (r * 2.02)); for (let i = 0; i <= n; i++) { const q = c.getPointAt(i / n); if (out.every(o => Math.hypot(o.x - q.x, o.y - q.y) > (o.r + r) * .97 || o.kind !== 'bead')) out.push({ x: q.x, y: q.y, r, kind: 'bead', z: r + .003 }); } };
+    stem([[-1.395, .06], [-1.345, .1], [-1.29, .155], [-1.255, .225], [-1.25, .262]], .0105); stem([[-1.318, .128], [-1.352, .17], [-1.362, .222]], .0105);
+    for (const [x, y] of [[-1.25, .322], [-1.283, .283], [-1.214, .29]]) out.push({ x, y, r: .029, kind: 'white', z: .003 + (y - .28) * .06 }, { x, y, r: .0085, kind: 'bead', z: .016 });
+    for (const [x, y, r] of [[-1.382, .252, .014], [-1.346, .258, .014], [-1.362, .286, .012]]) out.push({ x, y, r, kind: 'silver', z: .012 }); }
+  const keep = PETALS.map(([x, y, r]) => ({ x, y, r })), clear = (x, y, r, gap) => out.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap) && keep.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap) && SKY.marks.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + .004), trails = [];
   for (const { head, end, bow } of METEORS) {
     out.push(...flower(...head));
     const [x0, y0, , r0] = head, dx = end[0] - x0, dy = end[1] - y0, L = Math.hypot(dx, dy);
@@ -148,6 +153,25 @@ const frontFlowers = number => {
       const t = l / L, r = .0045 + .0165 * Math.pow(1 - t, 1.35), b = 4 * t * (1 - t) * bow, x = x0 + dx * t - dy / L * b, y = y0 + dy * t + dx / L * b;
       out.push({ x, y, r, kind: 'pearl', z: r + .003 }); trails.push([x, y, t]); l += .013 + r * 1.95;
     } }
+  // the fireworks: metal threads of every length from one knot, with bugle beads, seed beads and pierced sequins strung on them; a thread stops short of anything in its way
+  const solid = [...number, ...out, ...keep];
+  BURSTS.forEach(([cx, cy, reach, n, at], b) => {
+    const strung = [], room = (x, y, r) => strung.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + .004) && Math.hypot(x - cx, y - cy) > .03 + r;
+    for (let i = 0; i < n; i++) {
+      const a = (i + rr(-.42, .42)) / n * 6.2832, c = Math.cos(a), d = Math.sin(a), want = reach * (i % 3 ? rr(.4, .8) : rr(.8, 1.12)); let len = 0;
+      while (len < want) { const x = cx + c * (len + .012), y = cy + d * (len + .012); if (Math.abs(x) > 1.455 || Math.abs(y) > .965 || solid.some(o => Math.hypot(o.x - x, o.y - y) < o.r + .022)) break; len += .006; }
+      if (len < .07) continue;
+      const from = rnd() < .16 ? len * rr(.35, .6) : .006; SKY.threads.push({ b, a, from, len, at });
+      for (let l = from; l < len; l += .02) SKY.marks.push({ x: cx + c * l, y: cy + d * l, r: .003 });
+      const q = rnd(), l = Math.max(from + .02, len * rr(.4, .93)), put = (list, l, r, more) => { const x = cx + c * l, y = cy + d * l; if (l > len + .004 || !room(x, y, r)) return; strung.push({ x, y, r }); SKY.marks.push({ x, y, r }); SKY[list].push({ b, a, l, r, at, ...more }); };
+      if (q < .24) { const h = rr(.028, .05) * (reach > .3 ? 1.1 : .85); put('tubes', Math.min(l, len - h), h, { w: rr(.009, .0125), tint: ['#ffffff', '#c9cfdc', '#f3eee6', '#ffffff'][i % 4] }); }
+      else if (q < .56) { const r = rr(.0095, .014), k = 1 + (rnd() * 4 | 0); for (let e = 0; e < k; e++) put('seeds', l - e * r * 1.95, r * .93, { tint: (e + i) % 3 ? '#ffffff' : '#cfd4e0' }); }
+      else if (q < .72) put('rings', l, rr(.018, .027), { tint: i % 2 ? '#eef0f6' : '#c5cad8' });
+      else if (q < .8 && reach > .3) put('loops', l, .026, { tint: '#f1ede6' });
+    }
+    SKY.seeds.push({ b, a: 0, l: 0, r: reach > .3 ? .021 : .015, at: at - .25, tint: '#ffffff', knot: 1 }); for (let i = 0; i < 6; i++) SKY.seeds.push({ b, a: i / 6 * 6.2832 + .3, l: reach > .3 ? .027 : .02, r: .0075, at: at - .2, tint: '#dfe3ec' });
+    keep.push({ x: cx, y: cy, r: .035 });
+  });
   const put = (x, y, r, kind, gap, far) => { if (Math.abs(x) < 1.44 && Math.abs(y) < .97 && clear(x, y, r, gap) && number.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + far)) { out.push({ x, y, r, kind, z: kind === 'bead' || kind === 'pearl' ? r + .002 : .012 }); return 1; } return 0; };
   const bright = ['silver', 'white', 'bead', 'pearl', 'silver', 'bead', 'white', 'silver'];      // no loose black or red ones: on the red card they read as specks
   for (let i = 0, n = 0; i < 16 && n < 3000; n++) i += put(rr(-1.42, 1.42), rr(-.95, .95), rr(.011, .018), bright[i % 8], .06, .09);          // a few bright stars
@@ -452,6 +476,36 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   };
   let lastKey = '';
   const SPREAD = Math.max(.8, Math.min(1.7, innerWidth / innerHeight)) * 1.15;
+  // stitched pieces that stay on the front: fireworks and folded-petal flowers
+  const sky = new THREE.Group(); sky.position.z = THICK / 2 + .005; turn.add(sky);
+  const pieces = []; {
+    const stitched = (geo, mat, list, pose, shadow = true) => { const m = new THREE.InstancedMesh(geo, mat, list.length); m.frustumCulled = false; m.renderOrder = 4; m.userData.shadow = shadow; list.forEach((o, i) => m.setColorAt(i, col.set(o.tint || '#ffffff'))); sky.add(m); pieces.push({ m, list, pose }); return m; };
+    const at = (o, l, g, z, sx, sy, sz, rz = o.a) => { const [cx, cy] = BURSTS[o.b]; return M.compose(P.set(cx + Math.cos(o.a) * l, cy + Math.sin(o.a) * l, z), Q.setFromEuler(E.set(0, 0, rz)), K.set(Math.max(sx * g, 1e-5), Math.max(sy * g, 1e-5), Math.max(sz * g, 1e-5))); };
+    const go = (o, T, d = .8) => { const q = clamp((T - o.at) / d); return 1 - Math.pow(1 - q, 3); };
+    // twisted metal thread: a fine round wire whose two strands catch the light in turn
+    const wire = new THREE.CylinderGeometry(1, 1, 1, 6, 1, true); wire.rotateZ(-Math.PI / 2); wire.translate(.5, 0, 0);
+    const wireMat = shiny(1, .3, 1.7); wireMat.onBeforeCompile = q => { q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nvarying float vL,vS;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvL=position.x*length(instanceMatrix[0].xyz);vS=position.y;');
+      q.fragmentShader = q.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vL,vS;').replace('#include <opaque_fragment>', 'outgoingLight=outgoingLight*mix(.5,1.35,smoothstep(.25,.6,abs(fract(vL*42.+vS*.25)-.5)*2.))+.1;\n#include <opaque_fragment>'); };
+    stitched(wire, wireMat, SKY.threads.map((o, i) => ({ ...o, tint: i % 4 ? '#eceef4' : '#f4ead9' })), (o, T) => { const g = go(o, T, .7); return at(o, o.from * g, 1, .006, (o.len - o.from) * g, g > 0 ? .0024 : 0, g > 0 ? .0024 : 0); }, false);
+    const tube = new THREE.CylinderGeometry(1, 1, 2, 12, 1, false); tube.rotateZ(-Math.PI / 2);
+    stitched(tube, shiny(.55, .1, 1.5), SKY.tubes, (o, T) => { const g = go(o, T); return at(o, o.l * g, g, .012, o.r, o.w, o.w); });
+    stitched(ball, shiny(.5, .08, 1.5), SKY.seeds, (o, T) => { const g = go(o, T); return at(o, o.l * g, g, o.knot ? .02 : .012, o.knot ? o.r : o.r * .82, o.r, o.r); });
+    const pierced = turned([[.24, 0], [.24, .12], [.6, .05], [.96, .15], [1, .1], [1, 0]], 32);
+    stitched(pierced, shiny(.85, .12, 1.35), SKY.rings, (o, T) => { const g = go(o, T); return at(o, o.l * g, g, .009, o.r, o.r, o.r * .5); });
+    const loop = new THREE.TorusGeometry(1, .13, 8, 28);
+    stitched(loop, shiny(1, .16, 1.6), SKY.loops, (o, T) => { const g = go(o, T); return at(o, o.l * g, g, .01, o.r, o.r * .42, o.r * .6); });
+    // a folded petal: a leaf creased down the middle, so its two halves mirror the room differently
+    const leaf = (blunt, fold) => { const pos = [], idx = [], N = 22; for (const side of [1, -1]) { const base = pos.length / 3; for (let i = 0; i <= N; i++) { const t = i / N, w = .5 * Math.pow(Math.sin(Math.PI * Math.pow(t, blunt ? 1.5 : 1.05)), blunt ? .72 : .95), z = .05 + .16 * t * t; pos.push(t, 0, z - .0, t, side * w, z + fold * w); } for (let i = 0; i < N; i++) { const a = base + i * 2; side > 0 ? idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3) : idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g; };
+    const finish = { mirror: [leaf(false, .42), shiny(1, .13, 1.25), '#e9ebf1'], satin: [leaf(true, .26), shiny(.12, .14, .8), '#c6c9d3'], ink: [leaf(true, .32), shiny(.35, .16, 1.5), '#16161b'], clear: [leaf(true, .1), shiny(.1, .06, 1.6), '#ffffff'] };
+    for (const f in finish) finish[f][1].side = THREE.DoubleSide; Object.assign(finish.clear[1], { transparent: true, opacity: .36, depthWrite: false });
+    const leaves = { mirror: [], satin: [], ink: [], clear: [] }, hearts = [];
+    PETALS.forEach(([x, y, , layers, bead], f) => { const at = 2.95 + f * .16; layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) leaves[kind].push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: .004 + k * .02 + (i % 2) * .0035 + i * .0004, at: at + k * .14 + i * .025, tint: finish[kind][2] }); });
+      hearts.push({ x, y, r: bead, z: layers.length * .02 + bead * .75, at: at + .4 }); for (let i = 0; i < 6; i++) hearts.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: layers.length * .02 + bead * .5, at: at + .45 }); });
+    const pop = (o, T) => { const q = clamp((T - o.at) / .6); return q <= 0 ? 0 : 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2); };
+    for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(0, 0, o.a)), K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * .55 * g, 1e-5))); }, f !== 'clear'); if (f === 'clear') m.renderOrder = 5; }
+    stitched(ball, shiny(1, .1, 1.7), hearts, (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.identity(), K.setScalar(Math.max(o.r * g, 1e-5))); });
+  }
+  let skyKey = null; const placeSky = T => { const t = Math.min(T, 6); sky.visible = T > 2.9; if (t === skyKey || !sky.visible) return; skyKey = t; for (const { m, list, pose } of pieces) { list.forEach((o, i) => m.setMatrixAt(i, pose(o, t))); m.instanceMatrix.needsUpdate = true; } };
   const flipAngle = T => Math.PI * cubic((T - T_FLIP) / FLIP);
   const placeSequins = (T, time) => {
     const stop = T >= T_FLIP + FLIP, frame = Math.floor(T * STEP), t = stop ? frame / STEP : T;
@@ -537,7 +591,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const facing = Math.cos(turn.rotation.y + hands[0].rotation.y), firm = clamp((Math.abs(facing) - .8) / .17);
     shades.forEach((q, i) => { q.visible = (i ? -facing : facing) > 0; q.material.opacity = .42 * inOut(firm); }); shadeOf.value = T > T_RUN - .3 ? .55 * inOut(firm) : 0;
     for (const n in meshes) meshes[n].castShadow = n.endsWith('1') ? T < T_FORMED : (flipped ? facing < 0 : facing > 0);
-    keepsake.children.forEach(m => { m.castShadow = facing > 0; });
+    keepsake.children.forEach(m => { m.castShadow = facing > 0; }); placeSky(T); sky.children.forEach(m => { m.castShadow = m.userData.shadow && facing > 0; });
     placeSequins(T, time);
     gl.render(scene, cam);
   };
