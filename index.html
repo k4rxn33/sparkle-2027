@@ -39,13 +39,13 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 #open{touch-action:none;user-select:none;-webkit-user-select:none;position:fixed;inset:0;width:100%;z-index:2;transition:opacity .4s}
 #open span{position:absolute;left:0;right:0;top:75%;font:400 var(--read)/1.5 'proxima-nova-hangeul','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;color:#fff}
 #open:focus-visible{outline:2px solid #fff;outline-offset:-10px}
-#wish,#hint{position:fixed;z-index:2;left:0;right:0;margin:0;padding:0 14px;text-align:center;font:400 var(--read)/1.5 'proxima-nova-hangeul','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;text-wrap:balance;pointer-events:none;opacity:0;transition:opacity .8s}
+#wish,#hint{position:fixed;z-index:2;left:0;right:0;margin:0;padding:0 14px;text-align:center;font:400 var(--read)/1.5 'proxima-nova-hangeul','Noto Sans KR','Apple SD Gothic Neo','Malgun Gothic',sans-serif;word-break:keep-all;text-wrap:balance;pointer-events:none;opacity:0}
 #wish{bottom:max(3px,env(safe-area-inset-bottom))}
 #wish p{margin:0}#wish p+p{margin-top:.5em}
 #wish .by{margin-top:calc(.7em + 20px);font-size:calc(var(--read)*.78);letter-spacing:.02em;color:#ffffffb3}
 #wish a{visibility:hidden;padding:7px 14px;color:inherit;text-decoration:underline;text-decoration-color:#ffffff66;text-underline-offset:3px}#wish.on a{visibility:visible;pointer-events:auto}#wish a:hover{color:#fff}#wish a:focus-visible{outline:1px solid #fff;border-radius:6px}
 #hint{top:70%;font-size:calc(var(--read)*.78);letter-spacing:.02em;color:#ffffffb3}
-#wish.on,#hint.on{opacity:1;transition-delay:1.5s}
+
 #c{touch-action:none}#c.live{cursor:grab}#c.live:active{cursor:grabbing}
 #plain{position:fixed;inset:0;display:grid;place-content:center;text-align:center;padding:24px;font-size:46px;line-height:1.2}
 [hidden]{display:none!important}
@@ -430,8 +430,8 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const mid = h / 2 - rest.lift, u = H / tall; const line = Math.max(mid + tall / 2 + gap, h / 2 + h * (H + .14) / (4 * Math.max(2.2, 1.85 / (w / h))) + 10);
     $('open').firstElementChild.style.top = Math.min(line + Math.max(4, h * .009), h - 40) + 'px'; hint.style.top = Math.min(mid + tall / 2 + gap, wish.offsetTop - hint.offsetHeight - 10) + 'px';       // both instructions sit right under the envelope and the card
     rest.lines = [hint, ...wish.children].flatMap(p => { const g = document.createRange(); g.selectNodeContents(p); return [...g.getClientRects()]; }).map(q => ({ l: (q.left - w / 2 - 5) * u, r: (q.right - w / 2 + 5) * u, t: (mid - q.top + 4) * u, b: (mid - q.bottom - 4) * u }));      // so that no sequin lies on a letter
-    const pen = document.createElement('canvas').getContext('2d'); rest.rows = [...wish.children].slice(0, -1).flatMap(p => { const g = document.createRange(), f = getComputedStyle(p); pen.font = `${f.fontWeight} ${f.fontSize} ${f.fontFamily}`; const m = pen.measureText(p.lang === 'ko' ? '새해복' : 'HYM'), air = m.fontBoundingBoxAscent - m.actualBoundingBoxAscent; g.selectNodeContents(p); return [...g.getClientRects()].filter(q => q.width > 20).map(q => ({ l: (q.left - w / 2) * u, r: (q.right - w / 2) * u, t: (mid - q.top - air) * u, b: (mid - q.top - m.fontBoundingBoxAscent - 2) * u })); });      // each line of the greeting: its ends, the tops of its letters and the line they stand on
-    rest.floor = (mid - h) * u; rest.wide = w / 2 * u; rest.heap?.();
+    const pen = document.createElement('canvas').getContext('2d'); rest.rows = [...wish.children].flatMap(p => { const g = document.createRange(), f = getComputedStyle(p); pen.font = `${f.fontWeight} ${f.fontSize} ${f.fontFamily}`; const m = pen.measureText(p.lang === 'ko' ? '새해복' : p.className ? '2027K' : 'HYM'), air = m.fontBoundingBoxAscent - m.actualBoundingBoxAscent; g.selectNodeContents(p); const all = [...g.getClientRects()].filter(q => q.width > 20), low = Math.min(...all.map(q => q.height)); return all.filter(q => q.height < low + 3).map(q => ({ l: (q.left - w / 2) * u, r: (q.right - w / 2) * u, t: (mid - q.top - air) * u, b: (mid - q.top - m.fontBoundingBoxAscent - 2) * u })); }); rest.tail = rest.rows.pop();      // each line of the greeting: its ends, the tops of its letters and the line they stand on
+    rest.unit = u; rest.floor = (mid - h) * u; rest.wide = w / 2 * u; rest.heap?.();
     rest.mark?.();
   };
   layout();
@@ -657,26 +657,31 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   const crumbs = new THREE.InstancedMesh(disc, shiny(.8, .14, 1.45), EACH * JUMPS), crumb = []; crumbs.frustumCulled = false; crumbs.renderOrder = 6; flatland.add(crumbs);
   const whenAt = far => { let lo = 0, hi = far + 1; for (let i = 0; i < 26; i++) { const mid = (lo + hi) / 2; if (amble(mid) < far) lo = mid; else hi = mid; } const run = lo / .62; return run < .64 ? Math.sqrt(run * 4) : run / .8 + .8; };
   rest.heap = () => {                       // works out beforehand where each one will come to lie
-    const floor = rest.floor + .01, wide = rest.wide, step = .012, cols = Math.ceil(2 * wide / step), top = new Float32Array(cols).fill(floor), px = 2 * wide / innerWidth, last = rest.lines[rest.lines.length - 1], own = rest.lines.filter(q => q.b < last.t), foot = { l: Math.min(...own.map(q => q.l)) + 17 * px, r: Math.max(...own.map(q => q.r)) - 17 * px, t: Math.max(...own.map(q => q.t)) - 3 * px }, sky = Math.min(...rest.lines.filter(q => q.b >= last.t).map(q => q.b)) - .1, room = Math.max(.05, sky - foot.t),
+    const floor = rest.floor + .01, wide = rest.wide, step = .012, cols = Math.ceil(2 * wide / step), top = new Float32Array(cols).fill(floor), px = 2 * wide / innerWidth, grain = Math.min(.0375, 5.8 * px), gate = T_LIFT + 3.1 - T_RUN, last = rest.lines[rest.lines.length - 1], own = rest.lines.filter(q => q.b < last.t), foot = { l: Math.min(...own.map(q => q.l)) + 17 * px, r: Math.max(...own.map(q => q.r)) - 17 * px, t: Math.max(...own.map(q => q.t)) - 3 * px }, sky = Math.min(...rest.lines.filter(q => q.b >= last.t).map(q => q.b)) - .1, room = Math.max(.05, sky - foot.t),
       cap = x => { const rough = .03 * Math.sin(x * 7.3 + 1) + .02 * Math.sin(x * 17 + 2), out = Math.max(foot.l - x, x - foot.r), across = (x - foot.l) / (foot.r - foot.l) * 2 - 1;
         return out < 0 ? Math.min(sky, foot.t + .045 + Math.min(.15, room * .75) * Math.sqrt(Math.max(0, 1 - across * across)) + rough * .4) : Math.min(sky, floor + .03 + (sky - floor) * .97 * inOut(out / Math.min(1.15, wide - foot.r + .25)) + rough); };      // drifts: a little cap of snow on the words, and banks that rise from them towards the sides
     const dice = (n, k) => { const v = Math.sin(n * 12.9898 + k * 78.233) * 43758.5453; return v - Math.floor(v); }, col0 = x => clamp(Math.floor((x + wide) / step), 0, cols - 1), high = (x, w) => { let m = -9; for (let c = col0(x - w), e = col0(x + w); c <= e; c++) m = Math.max(m, top[c]); return m; };
-    for (let c = col0(foot.l), e = col0(foot.r); c <= e; c++) top[c] = foot.t - .02;
+    for (let c = col0(foot.l), e = col0(foot.r); c <= e; c++) top[c] = 99;
     // the lines of the greeting catch some too: a drift on the first, a single row where the next ones stick out or leave room
-    const ledges = rest.rows.flatMap((q, i) => { const up = rest.rows[i - 1], one = Math.min(.088, 11 * px), row = (l, r, high) => ({ l, r, t: q.t + .02, high, top: new Float32Array(cols).fill(q.t + .02) }); if (!up) return [row(q.l, q.r, Math.min(.2, rest.lines[0].b + 3 * px - q.t - .02))]; const room = up.b - q.t;
-      return room > .135 ? [row(q.l, q.r, one)] : [q.l < up.l - .06 && row(q.l, up.l - .02, one * 1.5), q.r > up.r + .06 && row(up.r + .02, q.r, one * 1.5)].filter(Boolean); });
-    if (wide > 2.5) ledges.push({ l: foot.l, r: foot.r, t: foot.t, high: 2.2 * 11 * px, top: new Float32Array(cols).fill(foot.t) });
-    const catches = (o, x, h) => { if (h(40) > .62) return false; const size = o.r; o.r = Math.min(o.r, 5.2 * px); for (const g of ledges) { if (x < g.l - .15 || x > g.r + .15) continue; let best = 0, at = 0, base = 0; for (let i = 0; i < 24; i++) { const c = clamp(x + (h(41 + i) - .5) * 1.3, g.l + o.r * .5, g.r - o.r * .5), e = (c - g.l) / (g.r - g.l) * 2 - 1; let b = -9; for (let q = col0(c - o.r * .75), z = col0(c + o.r * .75); q <= z; q++) b = Math.max(b, g.top[q]);
-          const spare = g.t + (g.high > 14 * px ? g.high * (.5 + .5 * Math.sqrt(Math.max(0, 1 - e * e))) : g.high) - b - o.r * 1.7 - (b - g.t) * .5 + 1; if (b - g.t + o.r * 1.7 <= (g.high > 14 * px ? g.high * (.5 + .5 * Math.sqrt(Math.max(0, 1 - e * e))) : g.high) && spare > best) { best = spare; at = c; base = b; } }
-        if (best) { for (let q = col0(at - o.r * .75), z = col0(at + o.r * .75); q <= z; q++) g.top[q] = base + o.r * 1.3; o.x = at; o.y = base + o.r * .85; return true; } } o.r = size; return false; };
+    const shelf = (l, r, t, rows) => ({ l, r, t, high: rows * grain, dome: rows > 3.5, top: new Float32Array(cols).fill(t) }), gapTop = (rest.lines[0].b - rest.rows[0].t) / grain;
+    const ledges = rest.rows.flatMap((q, i) => { const up = rest.rows[i - 1], t = q.t + px; if (!up) return [shelf(q.l, q.r, t, Math.min(4.9, gapTop - 1))];
+      return up.b - q.t > 2.9 * grain + 2 * px && up.r - up.l > q.r - q.l ? [shelf(q.l, q.r, t, 2.3)] : [q.l < up.l - 3 * grain && shelf(q.l, up.l - grain, t, 3.4), q.r > up.r + 3 * grain && shelf(up.r + grain, q.r, t, 3.4)].filter(Boolean); }), last1 = shelf(rest.tail.l, rest.tail.r, rest.tail.t + px, Math.max(2.3, Math.min(4.9, (sky + .06 - rest.tail.t) / grain)));
+    const settle = (g, o, x, h, reach) => { let best = -1, at = 0, base = 0; for (let i = 0; i < 24; i++) { const c = clamp(x + (h(41 + i) - .5) * reach, g.l + o.r * .4, g.r - o.r * .4), e = (c - g.l) / (g.r - g.l) * 2 - 1; let b = -9; for (let q = col0(c - o.r * .75), z = col0(c + o.r * .75); q <= z; q++) b = Math.max(b, g.top[q]);
+        const spare = g.t + g.high * (g.dome ? .45 + .55 * Math.sqrt(Math.max(0, 1 - e * e)) : 1) - b - 2 * o.r; if (spare > best && spare >= 0) { best = spare; at = c; base = b; } }
+      if (best < 0) return false; for (let q = col0(at - o.r * .75), z = col0(at + o.r * .75); q <= z; q++) g.top[q] = base + o.r * 1.35; o.x = at; o.y = base + o.r * .97; return true; };
+    // nothing settles on words that are not there yet; the greeting fills from the top down, and the small line at the foot only after it
+    const catches = (o, x, h, born) => { const shown = g => born + .2 + Math.sqrt(Math.max(0, o.y0 + o.up - g.t) / 1.4) > gate; if (h(40) > .78) return false;
+      for (const g of ledges) if (shown(g) && x > g.l - .15 && x < g.r + .15 && settle(g, o, x, h, 1.3)) return true;
+      for (const g of ledges) if (shown(g) && settle(g, o, (g.l + g.r) / 2, h, g.r - g.l)) return true;
+      return shown(last1) && ledges.every(g => shown(g)) && settle(last1, o, (foot.l + foot.r) / 2, h, foot.r - foot.l); };
     crumb.length = 0; let full = false;
     for (let c = 0; c < JUMPS; c++) shed.forEach(([X, many, up0, up, more], w) => { for (let j = 0; j < many; j++) {
-      const id = crumb.length, h = k => dice(id + 1, k), k = ((1 - c) % SHEEP + SHEEP) % SHEEP, o = { r: .033 + .009 * h(4), late: (w ? .3 * h(7) * h(7) : .06 * h(7)), v: up + more * h(2), y0: BASE + up0 + (w === 2 ? .05 : .14) * h(1), a: h(8) * 6.28, tx: (h(9) - .5) * .24, ty: (h(10) - .5) * .24, z: .052 };
+      const id = crumb.length, h = k => dice(id + 1, k), k = ((1 - c) % SHEEP + SHEEP) % SHEEP, o = { r: grain * (.88 + .24 * h(4)), late: (w ? .3 * h(7) * h(7) : .06 * h(7)), v: up + more * h(2), y0: BASE + up0 + (w === 2 ? .05 : .14) * h(1), a: h(8) * 6.28, tx: (h(9) - .5) * .24, ty: (h(10) - .5) * .24, z: .052 };
       o.x0 = X + (w === 0 ? -.12 - .16 * h(0) : w === 1 ? -.24 + .3 * h(0) : 0);
       if (w === 2) { const a = lerp(2.4, 6.15, ((j * 3) % many + h(0)) / many), c = Math.cos(a), n = Math.sin(a); o.x0 = X + .02 + .22 * c; o.y0 = BASE + .18 + .15 * n; o.push = .1 * c + .23; o.up = .035 + .03 * h(2); }      // out of the wool all round: back, rump, belly and chest, never over the head
       else { o.push = -.09; o.up = .04; }
       const long = (o.v + Math.sqrt(o.v * o.v + 5.6 * (o.y0 - floor))) / 2.8, side = w === 0 ? -.08 - .45 * h(3) : w === 1 ? .3 - .7 * h(3) : -.45 + 1.05 * h(3); let x = clamp(o.x0 + side * long, -wide + .03, wide - .03);
-      const held = c < PILE && catches(o, x, h); if (c >= PILE) full = true;
+      const held = c < PILE && catches(o, x, h, whenAt(X + 1.29 + (c - 1) * GAP) + o.late); if (c >= PILE) full = true;
       if (!held) { for (let i = 0; i < 600 && !full; i++) {      // rolls downhill until it finds a hollow
         const here = high(x, o.r * .7), l = x - o.r * 1.3 < -wide + .02 ? 9 : high(x - o.r * 1.3, o.r * .7), g = x + o.r * 1.3 > wide - .02 ? 9 : high(x + o.r * 1.3, o.r * .7), low = Math.min(l, g); if (low > here - o.r * .5) break; x += (l === g ? (h(5) < .5 ? -1 : 1) : l < g ? -1 : 1) * o.r * 1.3; }
       let base = high(x, o.r * .7); if (!full && base + o.r > cap(x)) { let most = 0; for (let i = 0; i < 60; i++) { const g = clamp(o.x0 + (h(20 + i) * 2 - 1) * 2.2, -wide + .03, wide - .03), spare = cap(g) - high(g, o.r * .7) - o.r; if (spare > most) { most = spare; x = g; } } if (!most) full = true; base = high(x, o.r * .7); }
@@ -686,15 +691,16 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
       o.long = .2 + Math.sqrt(Math.max(.01, o.y0 + o.up - o.y) / 1.4); o.state = -1; o.hop = .035 + .035 * h(13); o.skip = (h(14) - .5) * .09; o.rest = o.long + .3;
       crumbs.setColorAt(id, col.set(k === 4 ? '#565662' : k === 2 ? '#ff2438' : COATS[k][1])); crumb.push(o); } });
     crumbs.instanceColor.needsUpdate = true; };
-  rest.heap(); let front = false; const since = {}, placeCrumbs = (r0, run) => { crumbs.visible = r0 > 0; if (!crumbs.visible) return; const now = amble(run * .62); let id = 0, moved = false;
+  rest.heap(); let front = false; const since = {}, placeCrumbs = (r0, run) => { const far0 = Math.max(1.42, 1.8 * innerHeight / innerWidth) * rest.scale / Math.tan(26 * Math.PI / 360), mid0 = -rest.lift * rest.unit; crumbs.visible = r0 > 0; if (!crumbs.visible) return; const now = amble(run * .62); let id = 0, moved = false;
     for (let c = 0; c < JUMPS; c++) shed.forEach(([X, many], w) => { const latest = Math.floor((now - X - 1.29) / GAP) + 1, n = c < PILE ? c : c + 6 * Math.max(0, Math.floor((latest - c) / 6)), far = X + 1.29 + (n - 1) * GAP, live = n >= 0 && far > 0, from = live ? since[w + ':' + n] ??= whenAt(far) : 0;      // when the heap is done the last few go round and round, and sink into it
       for (let j = 0; j < many; j++, id++) { const o = crumb[id], age = live ? r0 - from - o.late : -1, state = age <= 0 ? 0 : age >= o.rest ? 1 : 2; if (state === o.state && state < 2) continue; o.state = state; moved = true;
         if (!state) { crumbs.setMatrixAt(id, M.makeScale(1e-5, 1e-5, 1e-5)); continue; }
         // squeezed out of the wool, slow, quick, slow; it hangs there a moment, then lets go. Well clear of the card on the way down and never on edge, so that nothing cuts it in half
         const q = Math.min(1, age / o.long), d = clamp((age - o.long) / .3), out = inOut(age / .42), fall = Math.max(0, age - .2), y = age >= o.long ? o.y + o.hop * 4 * d * (1 - d) : o.y0 + o.up * out - 1.4 * fall * fall, left = (1 - q) * o.long + .12 * Math.sin(Math.PI * d), roll = .42 * Math.min(1, left * 2) * inOut(age / .5);
         const size = front && y > LOW - .04 ? 1e-5 : o.r * lerp(.6, 1, inOut(age / .25)), low = o.sunk ? .014 : .034 + .0004 * id, z = lerp(.2, low, inOut((LOW - .15 - y) / .7));
-        crumbs.setMatrixAt(id, M.compose(P.set(lerp(o.x0, o.x - o.skip * (1 - d), q * q * q) + o.push * out * (1 - q * q * q), y, z), Q.setFromEuler(E.set(o.tx + Math.sin(left * 7 + o.a) * roll, o.ty + Math.sin(left * 6 + o.a * 2) * roll, 0)), K.setScalar(size))); } });
+        const flat = 1 - z / far0, x = lerp(o.x0, o.x - o.skip * (1 - d), q * q * q) + o.push * out * (1 - q * q * q); crumbs.setMatrixAt(id, M.compose(P.set(x * flat, mid0 + (y - mid0) * flat, z), Q.setFromEuler(E.set(o.tx + Math.sin(left * 7 + o.a) * roll, o.ty + Math.sin(left * 6 + o.a * 2) * roll, 0)), K.setScalar(size))); } });
     if (moved) crumbs.instanceMatrix.needsUpdate = true; };
+  let lit = 0;
   const placeSequins = (T, time) => {
     const stop = T >= T_FLIP + FLIP, frame = Math.floor(T * STEP), t = stop ? frame / STEP : T;
     const key = stop ? 's' + frame : 'f' + T; if (key === lastKey) return; lastKey = key;
@@ -815,7 +821,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     if (!hand.down) hand.spin += (hand.to - hand.spin) * .1;
     if (frozen === null) draw(T, calm ? 0 : now / 1000);
     if (settled) canvas.classList.add('live');
-    if (T > T_LIFT && !$('wish').classList.contains('on')) { $('wish').classList.add('on'); $('hint').classList.add('on'); }
+    if (T > T_LIFT + 1.5 && lit < 1) { lit = inOut((T - T_LIFT - 1.5) / .8); for (const n of ['wish', 'hint']) { $(n).classList.add('on'); $(n).style.opacity = lit; } }      // on the same clock as the sequins, so that none can settle on a line that is not there yet
     requestAnimationFrame(tick);
   };
   const go = () => { $('open').hidden = true; t0 = performance.now(); };
