@@ -62,7 +62,7 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webki
 {
 // ---- timeline, in seconds after the tap ----
 const T_FLAP = .12, T_BURST = 1, T_OUT = .68, T_AWAY = 1.56,        // the flap opens, the card shoots up, and everything bursts out of the envelope at once, fanning wide as it rises
-      T_FORMED = 3.95, T_FLIP = T_FORMED + 3, FLIP = 1.35, T_FENCE = T_FLIP + 1.6,
+      T_FORMED = 3.05, T_FLIP = T_FORMED + 3, FLIP = 1.35, T_FENCE = T_FLIP + 1.6,
       T_RUN = T_FLIP + 3.3, T_RING = T_RUN;       // the greeting sets off with the sheep
 const STEP = 11;                       // stop-motion frames per second
 
@@ -174,7 +174,7 @@ const PETALS = [
 const PETALS_BACK = [                    // the layered flower again, in reds, beside the big white one on the back
   [-.988, LOW + .962, .106, [[5, .106, .98, 'redclear', .75], [5, .084, .92, 'redsatin', .75], [5, .0495, .9, 'redmirror', 1.38]], .0134],
   [.6, LOW + 1.262, .094, [[6, .094, .72, 'ink', .35]], .0145]];
-const BURSTS = [[.765, .665, .343, 58, 4.1], [-.53, -.685, .36, 54, 4.1], [-.59, .655, .25, 34, 4.1], [.66, -.69, .23, 30, 4.1]];     // x, y, reach, threads, when it goes off
+const BURSTS = [[.765, .665, .343, 58, 3.08], [-.53, -.685, .36, 54, 3.08], [-.59, .655, .25, 34, 3.08], [.66, -.69, .23, 30, 3.08]];     // x, y, reach, threads, when it goes off
 const SKY = { threads: [], tubes: [], seeds: [], rings: [], loops: [], marks: [], fallen: [] };       // filled in below: each piece knows its burst, its angle and how far out it sits
 const frontFlowers = number => {
   const out = FRONT.flatMap(([x, y, n, r, kind, beads, turn, up = 0]) => flower(x, y, n, r, kind, beads, turn).map(o => ({ ...o, z: o.z + up })));
@@ -442,12 +442,13 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   Object.values(pool).forEach(a => { for (let i = a.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } });
   const onCard = bits.slice();
   // each place on the back is filled by the closest sequin of its kind as the card comes round (seen from behind, so mirrored); big ones choose first
+  const ornate = b => b.r > .006 && (Math.abs(b.x) > 1.3 || b.y > .43 || b.y < -.31 || b.x < -1.02 && b.y > .02 || b.x > 1.03 && b.y < .1);      // on the front, but not part of the number
   const homeOf = w => w.sheep === undefined ? [w.x, w.fence ? BASE + w.h : w.y] : [((w.sheep * GAP - 1.29 + SHEEP * GAP / 2) % (SHEEP * GAP)) - SHEEP * GAP / 2 + w.x, BASE + w.y];
   const closest = (list, [hx, hy], size) => { let at = -1, best = 1e9; list.forEach((b, i) => { const c = Math.hypot(-b.x - hx, b.y - hy) + 1.5 * Math.abs(b.r - size); if (c < best) { best = c; at = i; } }); return at; };
   wanted.sort((a, b) => b.r - a.r).forEach(w => { const home = homeOf(w), list = w.tint === '#2b2b33' ? null : pool[w.kind]; let b = list?.length ? list.splice(closest(list, home, w.r), 1)[0] : null;       // the charcoal wool never borrows from the black flowers
     if (!b) { rnd(); const twin = onCard[closest(onCard, home, w.r)]; b = { clone: 1, kind: w.kind, x: twin.x, y: twin.y, r: 0 }; bits.push(b); } b.to = w;
-    const dx = -b.x - home[0], dy = b.y - home[1], d = Math.hypot(dx, dy); b.wave = clamp(home[0] / 3 + .5); if (d > (b.r > .055 ? .22 : .55)) b.far = [dx / d * .13, dy / d * .13]; });
-  Object.values(pool).flat().forEach(b => { let x, y; do { x = rr(-1.25, 1.25); y = rr(1.03, 1.52); } while (Math.hypot(x, y) > 1.53); y += LOW; b.to = { x, y, r: b.kind !== 'black' && rnd() < .16 && !covered(x, y, .03) ? Math.min(.0085, b.r * .3) : 0, z: .004 }; if (!b.to.r) { b.to.x = -b.x; b.to.y = b.y; } else if (Math.hypot(-b.x - x, b.y - y) > .55) b.far = [0, .1]; b.wave = clamp(b.to.x / 3 + .5); });      // the rest simply shrink away where they are
+    const dx = -b.x - home[0], dy = b.y - home[1], d = Math.hypot(dx, dy) + 1e-6; b.wave = clamp(home[0] / 3 + .5); b.shy = ornate(b); if (b.shy || d > .55) b.far = [dx / d * .13, dy / d * .13]; });
+  Object.values(pool).flat().forEach(b => { let x, y; do { x = rr(-1.25, 1.25); y = rr(1.03, 1.52); } while (Math.hypot(x, y) > 1.53); y += LOW; b.to = { x, y, r: b.kind !== 'black' && rnd() < .16 && !covered(x, y, .03) ? Math.min(.0085, b.r * .3) : 0, z: .004 }; if (!b.to.r) { b.to.x = -b.x; b.to.y = b.y; } else if (Math.hypot(-b.x - x, b.y - y) > .55) b.far = [0, .1]; b.shy = ornate(b); if (b.shy) b.far ||= [0, .1]; b.wave = clamp(b.to.x / 3 + .5); });      // the rest simply shrink away where they are
   const extra = clamp((4 * HX * HY - W * H) * 12, 80, 210);
   const around = [];                      // the roomiest of a few random spots each time: scattered, but without holes or clumps
   for (let i = 0; i < extra; i++) { let x = 0, y = 0, far = -1; for (let k = 0; k < 4; k++) { const c = free(), d = Math.min(9, ...around.map(o => Math.hypot(o.x - c.x, o.y - c.y))); if (d > far) { far = d; x = c.x; y = c.y; } } around.push({ x, y }); const kind = ['silver', 'white', 'silver', 'bead', 'red', 'silver', 'bead'][i % 7], r = kind === 'bead' ? rr(.009, .019) : .011 + .032 * Math.pow(rnd(), 2.2); bits.push({ kind, x, y, r, to: { x, y, r, z: .004, stay: 1 } }); }
@@ -586,10 +587,10 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const nestle = m => { const q = m.clone(); q.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 over=projectionMatrix*(mvPosition+vec4((modelViewMatrix*vec4(0.,0.,.036,0.)).xyz,0.));gl_Position.z=over.z/over.w*gl_Position.w;'); }; q.customProgramCacheKey = () => 'nestle'; return q; };
     finish.flatclear = finish.clear;       // lies flat on the card, under everything
     for (const k of ['clear']) finish['low' + k] = [finish[k][0], nestle(finish[k][1]), finish[k][2]];
-    for (const [plants, start] of [[PETALS, 2.52], [PETALS_BACK, T_FLIP + 1.75]]) { if (plants === PETALS_BACK) { host = rear; bank = rearPieces; }
+    for (const [plants, start] of [[PETALS, 2.42], [PETALS_BACK, T_FLIP + 1.75]]) { if (plants === PETALS_BACK) { host = rear; bank = rearPieces; }
     const leaves = {}, hearts = [], lowly = [];
-    plants.forEach(([x, y, , layers, bead, up = 0], f) => { const rise = up ? .008 : .02, into = up ? lowly : hearts; const front = plants === PETALS, at = start + f * (front ? .08 : .16); layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: kind === 'flatclear' ? .0015 + i * .0003 : up + .004 + k * rise + (i % 2) * .0035 + i * .0004, at: at + k * (front ? .1 : .14) + i * (front ? .04 : .025), tint: finish[kind][2] }); });
-      if (bead) into.push({ x, y, r: bead, z: up + layers.length * rise + bead * .75, at: at + (front ? .34 : .4) }); for (let i = 0; bead && i < 6; i++) into.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * rise + bead * .5, at: at + (front ? .36 + i * .015 : .45) }); });
+    plants.forEach(([x, y, , layers, bead, up = 0], f) => { const rise = up ? .008 : .02, into = up ? lowly : hearts; const front = plants === PETALS, at = start + f * (front ? .05 : .16); layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: kind === 'flatclear' ? .0015 + i * .0003 : up + .004 + k * rise + (i % 2) * .0035 + i * .0004, at: at + k * (front ? .07 : .14) + i * (front ? .025 : .025), tint: finish[kind][2] }); });
+      if (bead) into.push({ x, y, r: bead, z: up + layers.length * rise + bead * .75, at: at + (front ? .26 : .4) }); for (let i = 0; bead && i < 6; i++) into.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * rise + bead * .5, at: at + (front ? .28 + i * .01 : .45) }); });
     // on the front every petal and bead comes out of the same bang as the rest and drops into its flower, one after another; on the back they still open where they are
     const place = (o, T, rx = 0, ry = 0, rz = o.a || 0) => {
       if (plants === PETALS_BACK) { P.set(o.x, o.y, o.z); Q.setFromEuler(E.set(rx, ry, rz)); return pop(o, T); }
@@ -601,9 +602,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = place(o, T); return M.compose(P, Q, K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * (f === 'flatclear' ? .02 : .55) * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; }
     if (plants === PETALS) {                  // a couture flower: silver paillettes built up by hand, with beads stitched on
       const X = 1.150, Y = -.622, coins = [], canes = [], gems = [], S = ['#ffffff', '#eef1f7', '#e2e7f0', '#f7f9fc', '#e9edf4'];
-      const coin = (a, d, l, w, z, k, turn = a, dip = .1) => coins.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, a: turn, l, w, z, rx: 1.9 * dip * Math.sin(k * 2.4 + 1), ry: 1.9 * dip * Math.cos(k * 3.7), tint: S[k % 5], at: 2.72 + k * .035 });
-      const cane = (a, d, off, h, r, z, skew, k) => canes.push({ x: X + Math.cos(a) * d - Math.sin(a) * off, y: Y + Math.sin(a) * d + Math.cos(a) * off, a: a + skew, h, r, z, tint: ['#ffffff', '#aab2c4', '#e4e8f0'][(k + 30) % 3], at: 3.06 + k * .012 });
-      const gem = (a, d, r, z) => gems.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, r, z, at: 3.3 });
+      const coin = (a, d, l, w, z, k, turn = a, dip = .1) => coins.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, a: turn, l, w, z, rx: 1.9 * dip * Math.sin(k * 2.4 + 1), ry: 1.9 * dip * Math.cos(k * 3.7), tint: S[k % 5], at: 2.52 + k * .028 });
+      const cane = (a, d, off, h, r, z, skew, k) => canes.push({ x: X + Math.cos(a) * d - Math.sin(a) * off, y: Y + Math.sin(a) * d + Math.cos(a) * off, a: a + skew, h, r, z, tint: ['#ffffff', '#aab2c4', '#e4e8f0'][(k + 30) % 3], at: 2.82 + k * .008 });
+      const gem = (a, d, r, z) => gems.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, r, z, at: 3 });
       for (let i = 0; i < 5; i++) { const a = 1.571 + (i + .5) * 1.2566; coin(a, .14, .11, .11, .003 + [0, 1, 0, 1, 2][i] * .0088, i); }
       for (let i = 0; i < 5; i++) { const a = 1.571 + i * 1.2566; coin(a, .109, .083, .048, .03 + (i % 2) * .002, i + 5); cane(a, .083, 0, .042, .0112, .044, 0, 10 + i * 3); }
       gem(0, 0, .034, .046);
@@ -624,7 +625,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const t = Math.min(T, T_FLIP); sky.visible = T > BANG; for (const m of flashes) { const e = t - m.userData.at; m.visible = e > 0 && e < 1.2; m.material.uniforms.e.value = e; } if (t === skyKey || !sky.visible) return; skyKey = t; for (const { m, list, pose } of pieces) { list.forEach((o, i) => m.setMatrixAt(i, pose(o, t))); m.instanceMatrix.needsUpdate = true; } };
   let spillKey = null; const heaps = [1, 0].map(is => { const list = spill.filter(o => !!is === o.tube), m = new THREE.InstancedMesh(is ? new THREE.CylinderGeometry(1, 1, 2, 12, 1, false).rotateZ(-Math.PI / 2) : disc, is ? shiny(.55, .1, 1.5) : shiny(.75, .16, 1.3), Math.max(1, list.length));
     m.count = list.length; m.frustumCulled = false; m.renderOrder = 4; list.forEach((o, i) => m.setColorAt(i, col.set(o.tint))); flatland.add(m); return { m, list }; });
-  const placeSpill = T => { const t = clamp(T, 3.9, T_RUN + 1.6); for (const { m } of heaps) m.visible = T > 4.1; if (t === spillKey) return; spillKey = t; const away = 1 - inOut((t - T_RUN - .6) / .9);
+  const placeSpill = T => { const t = clamp(T, 2.9, T_RUN + 1.6); for (const { m } of heaps) m.visible = T > 3.08; if (t === spillKey) return; spillKey = t; const away = 1 - inOut((t - T_RUN - .6) / .9);
     for (const { m, list } of heaps) { list.forEach((o, i) => { const q = clamp((t - o.at) / o.life), left = 1 - q, up = 4 * q * left * o.up, k = q <= 0 ? 1e-5 : Math.max(1e-5, o.r * Math.min(1, q * 14) * (1 + .9 * up) * (o.under ? away : 1)), w = o.tube ? k * .27 : k;
       m.setMatrixAt(i, M.compose(P.set(lerp(o.cx, o.x, 1 - Math.pow(left, 1.4)), lerp(o.cy, o.y, q) + 1.7 * o.life * o.life * q * left, .004 + (o.tube ? o.r * .27 : 0) + up + .05 * left), Q.setFromEuler(E.set(o.tube ? 0 : o.tx + o.spin * left, o.tube ? .5 * Math.sin(o.spin * left) : o.ty + o.spin * .6 * left, o.a + o.spin * left)), K.set(k, w, o.tube ? w : k))); }); m.instanceMatrix.needsUpdate = true; } };
   // light of the bang: a glow along the mouth, nothing more
@@ -666,7 +667,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
           mask = e > .5 ? 1 : 0;           // they walk in and out from under the card's edge
         }
         if (o.far) {                       // too far to travel: it melts away where it was, and another grows in its new place
-          const grown = inOut((e - .4) / .6); if (e < .4) size *= 1 - inOut(e / .4); else { x = hx + o.far[0] * (1 - grown); y = hy + o.far[1] * (1 - grown); z = hz + .04 * (1 - grown); size = p.r * grown; }
+          const grown = inOut((e - .4) / .6); if (e < .4) size *= o.shy ? 0 : 1 - inOut(e / .4); else { x = hx + o.far[0] * (1 - grown); y = hy + o.far[1] * (1 - grown); z = hz + .04 * (1 - grown); size = p.r * grown; }
         } else {
         x = lerp(x, hx, e) + o.sx * .05 * arc; y = lerp(y, hy, e) + o.sy * .05 * arc; z = lerp(z, hz, e) + arc * .05; size = lerp(size, p.r, e); }
         const j = e > 0 && e < 1 ? 1 : p.sheep !== undefined ? .3 : 0, f = frame >> 1;
@@ -676,6 +677,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
         { const m = .03 + p.r; y = clamp(y, -H / 2 + m, H / 2 - m); }
         if (rides && Math.abs(x) > W / 2) size = 0;
       }
+      if (o.shy && back && s < FLIP * .5 + .01) size = 0;
       if (rides && (o.on || !back)) { const q = x, c = Math.cos(turnBy), n = Math.sin(turnBy), up = z + THICK / 2; x = q * c + up * n; z = up * c - q * n - THICK / 2; ry += turnBy; }
       if (o.kind === 'silver' && b > 2 && wob(o.ph + 11, Math.floor(t * STEP / 3)) > .4) { tx += .3; ty -= .24; }   // a quick glint
       if (o.under) size *= 1 - inOut((t - T_RUN - .6) / .9);          // makes way for a letter
