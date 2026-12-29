@@ -162,7 +162,7 @@ const PETALS_BACK = [                    // the layered flower again, in reds, b
   [-.988, LOW + .962, .106, [[5, .106, .98, 'redclear', .75], [5, .084, .92, 'redsatin', .75], [5, .0495, .9, 'redmirror', 1.38]], .0134],
   [.6, LOW + 1.262, .094, [[6, .094, .72, 'ink', .35]], .0145]];
 const BURSTS = [[.765, .665, .343, 58, 4.2], [-.53, -.685, .36, 54, 4.2], [-.59, .655, .25, 34, 4.2], [.66, -.69, .23, 30, 4.2]];     // x, y, reach, threads, when it goes off
-const SKY = { threads: [], tubes: [], seeds: [], rings: [], loops: [], marks: [] };       // filled in below: each piece knows its burst, its angle and how far out it sits
+const SKY = { threads: [], tubes: [], seeds: [], rings: [], loops: [], marks: [], fallen: [] };       // filled in below: each piece knows its burst, its angle and how far out it sits
 const frontFlowers = number => {
   const out = FRONT.flatMap(([x, y, n, r, kind, beads, turn, up = 0]) => flower(x, y, n, r, kind, beads, turn).map(o => ({ ...o, z: o.z + up })));
   // three twigs, each leaning 18 degrees further than the one before
@@ -188,6 +188,11 @@ const frontFlowers = number => {
     keep.push({ x: cx, y: cy, r: .035 });
   });
   const put = (x, y, r, kind, gap, far) => { if (Math.abs(x) < 1.44 && Math.abs(y) < .97 && clear(x, y, r, gap) && number.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + far)) { out.push({ x, y, r, kind, z: kind === 'bead' || kind === 'pearl' ? r + .002 : .012 }); return 1; } return 0; };
+  // what stays behind after the bang: bugle beads and sequins that landed round each firework, pointing away from it
+  BURSTS.forEach(([cx, cy, reach, , at], b) => { const want = Math.round(4 + reach * 22), h = (i, k) => wob(b * 97 + i * 3.1 + k * 17.7, 5) + .5; let got = 0;
+    for (let i = 0; i < 900 && got < want; i++) { const a = h(i, 1) * 6.2832, d = reach * (.62 + .85 * Math.pow(h(i, 2), .8)), x = cx + Math.cos(a) * d, y = cy + Math.sin(a) * d, is = got % 5 < 3, len = is ? .017 + .013 * h(i, 3) : .0095 + .0065 * h(i, 3);
+      if (Math.abs(x) > 1.42 || Math.abs(y) > .955 || (Math.abs(x) < 1.28 && y > -.27 && y < .41) || !clear(x, y, len, .012) || number.some(o => Math.hypot(o.x - x, o.y - y) < o.r + len + .035)) continue;
+      SKY.fallen.push({ x, y, cx, cy, r: len, tube: is, a: a + (h(i, 4) - .5) * 1.5, at: at + .02, life: .8 + .55 * h(i, 5), spin: (h(i, 6) - .5) * 14, up: .16 + .2 * h(i, 7), tx: (h(i, 8) - .5) * .3, ty: (h(i, 9) - .5) * .3, tint: got % 4 === 3 ? '#cfd5e1' : '#ffffff' }); keep.push({ x, y, r: len }); got++; } });
   const bright = ['silver', 'white', 'bead', 'pearl', 'silver', 'bead', 'white', 'silver'];      // no loose black or red ones: on the red card they read as specks
   for (let i = 0, n = 0; i < 16 && n < 3000; n++) i += put(rr(-1.42, 1.42), rr(-.95, .95), rr(.011, .018), bright[i % 8], .06, .09);          // a few bright stars
   for (let i = 0, n = 0; i < 130 && n < 6000; n++) i += put(rr(-1.44, 1.44), rr(-.96, .96), .0032 + .006 * Math.pow(rnd(), 3), 'bead', .012, .035);                        // star dust
@@ -509,7 +514,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   // stitched pieces that stay on the front: fireworks and folded-petal flowers
   const sky = new THREE.Group(); sky.position.z = THICK / 2 + .005; turn.add(sky);
   const rear = new THREE.Group(); sheet.add(rear);
-  const pieces = [], rearPieces = [], flashes = [], petals = []; let host = sky, bank = pieces; {
+  const pieces = [], rearPieces = [], flashes = []; let host = sky, bank = pieces; {
     const stitched = (geo, mat, list, pose, shadow = true) => { const m = new THREE.InstancedMesh(geo, mat, list.length); m.frustumCulled = false; m.renderOrder = 4; m.userData.shadow = shadow; list.forEach((o, i) => m.setColorAt(i, col.set(o.tint || '#ffffff'))); host.add(m); bank.push({ m, list, pose }); return m; };
     const at = (o, l, g, z, sx, sy, sz, rz = o.a) => { const [cx, cy] = BURSTS[o.b]; return M.compose(P.set(cx + Math.cos(o.a) * l, cy + Math.sin(o.a) * l, z), Q.setFromEuler(E.set(0, 0, rz)), K.set(Math.max(sx * g, 1e-5), Math.max(sy * g, 1e-5), Math.max(sz * g, 1e-5))); };
     const go = (o, T, d = .42) => { const q = clamp((T - o.at) / d); return 1 - Math.pow(1 - q, 4); }, any = (o, k) => { const v = Math.sin(o.a * 91.7 + (o.l || o.v) * 233.1 + o.b * 7.7 + k * 17.3) * 43758.5; return v - Math.floor(v); };
@@ -536,6 +541,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
       const [cx, cy] = BURSTS[o.b], d = o.v * (1 - Math.exp(-4.2 * e)) / .95, up = 4 * q * (1 - q) * (.35 + .5 * any(o, 5)), k = o.r * (1 + 1.3 * up) * Math.min(1, (1 - q) * 3.2), w = o.tube ? k * .27 : k, turn = (any(o, 6) - .5) * 20 * e;
       return M.compose(P.set(cx + Math.cos(o.a) * d, cy + Math.sin(o.a) * d - .34 * e * e, .03 + up * .6), Q.setFromEuler(E.set(o.tube ? 0 : turn * .8, o.tube ? .5 * Math.sin(turn) : turn * .5 + any(o, 8), o.a + turn)), K.set(k, w, o.tube ? w : k)); };
     stitched(tube, shiny(.55, .1, 1.5), shot.filter(o => o.tube).map(o => ({ ...o, tint: o.tint === '#e01228' ? '#ffffff' : o.tint })), soar); stitched(disc, shiny(.7, .12, 1.4), shot.filter(o => !o.tube), soar);
+    const land = (o, T) => { const q = clamp((T - o.at) / o.life); if (q <= 0) return M.makeScale(1e-5, 1e-5, 1e-5); const g = 1 - Math.pow(1 - q, 2.6), left = 1 - q, up = 4 * q * left * o.up, k = o.r * (1 + 2 * up), w = o.tube ? Math.min(k * .3, .0075 * (1 + 2 * up)) : k;
+      return M.compose(P.set(lerp(o.cx, o.x, g), lerp(o.cy, o.y, g), (o.tube ? .0085 : .005) + up), Q.setFromEuler(E.set(o.tube ? 0 : o.tx + o.spin * left, o.tube ? .4 * Math.sin(o.spin * left) : o.ty + o.spin * .6 * left, o.a + o.spin * left)), K.set(k, w, o.tube ? w : k)); };
+    stitched(tube, shiny(.55, .1, 1.5), SKY.fallen.filter(o => o.tube), land); stitched(disc, shiny(.9, .16, 1.3), SKY.fallen.filter(o => !o.tube), land);
     // a flash at the heart of each one and a ring of light running outwards
     for (const [cx, cy, reach, , at] of BURSTS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { e: { value: -1 } }, vertexShader: 'varying vec2 v;void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
       fragmentShader: 'varying vec2 v;uniform float e;void main(){float d=length(v),w=1.-exp(-6.*e),f=exp(-6.5*e)*exp(-d*d*(5.+10.*e)),o=exp(-4.5*e)*exp(-pow((d-w*.92)*13.,2.));gl_FragColor=vec4(vec3(1.,.86,.8)*(f*.95+o*.34)*smoothstep(1.,.85,d),1.);}' })); m.position.set(cx, cy, .005); m.scale.setScalar(reach * 1.35); m.renderOrder = 3.6; m.userData.at = at; sky.add(m); flashes.push(m); }
@@ -549,14 +557,12 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const nestle = m => { const q = m.clone(); q.onBeforeCompile = p => { p.vertexShader = p.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvec4 over=projectionMatrix*(mvPosition+vec4((modelViewMatrix*vec4(0.,0.,.036,0.)).xyz,0.));gl_Position.z=over.z/over.w*gl_Position.w;'); }; q.customProgramCacheKey = () => 'nestle'; return q; };
     finish.flatclear = finish.clear;       // lies flat on the card, under everything
     for (const k of ['clear']) finish['low' + k] = [finish[k][0], nestle(finish[k][1]), finish[k][2]];
-    // folded petals glitter as well: every petal leans its own way towards the light, a little at a time
-    for (const m of new Set(Object.values(finish).map(q => q[1]))) { const old = m.onBeforeCompile, key = m.customProgramCacheKey(); m.onBeforeCompile = q => { old(q); q.vertexShader = q.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 fx;').replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\ntransformedNormal=normalize(transformedNormal)+vec3(fx,0.);'); }; m.customProgramCacheKey = () => 'petal' + key; }
     for (const [plants, start] of [[PETALS, 2.95], [PETALS_BACK, T_FLIP + 1.75]]) { if (plants === PETALS_BACK) { host = rear; bank = rearPieces; }
     const leaves = {}, hearts = [], lowly = [];
     plants.forEach(([x, y, , layers, bead, up = 0], f) => { const rise = up ? .008 : .02, into = up ? lowly : hearts; const at = start + f * .16; layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: kind === 'flatclear' ? .0015 + i * .0003 : up + .004 + k * rise + (i % 2) * .0035 + i * .0004, at: at + k * .14 + i * .025, tint: finish[kind][2] }); });
       if (bead) into.push({ x, y, r: bead, z: up + layers.length * rise + bead * .75, at: at + .4 }); for (let i = 0; bead && i < 6; i++) into.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * rise + bead * .5, at: at + .45 }); });
     const pop = (o, T) => { const q = clamp((T - o.at) / .6); return q <= 0 ? 0 : 1 + 2.2 * Math.pow(q - 1, 3) + 1.2 * Math.pow(q - 1, 2); };
-    for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0].clone(), finish[f][1], leaves[f], (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(0, 0, o.a)), K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * (f === 'flatclear' ? .02 : .55) * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; const fx = new THREE.InstancedBufferAttribute(new Float32Array(leaves[f].length * 2), 2); m.geometry.setAttribute('fx', fx); petals.push({ fx, n: leaves[f].length, side: host, ph: petals.length * 37 }); }
+    for (const f in leaves) if (leaves[f].length) { const m = stitched(finish[f][0], finish[f][1], leaves[f], (o, T) => { const g = pop(o, T); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(0, 0, o.a)), K.set(Math.max(o.len * g, 1e-5), Math.max(o.wide * g, 1e-5), Math.max(o.len * (f === 'flatclear' ? .02 : .55) * g, 1e-5))); }, !f.endsWith('clear')); if (f.endsWith('clear')) m.renderOrder = 5; }
     if (plants === PETALS) {                  // a couture flower: silver paillettes built up by hand, with beads stitched on
       const X = 1.150, Y = -.622, coins = [], canes = [], gems = [], S = ['#ffffff', '#eef1f7', '#e2e7f0', '#f7f9fc', '#e9edf4'];
       const coin = (a, d, l, w, z, k, turn = a, dip = .1) => coins.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, a: turn, l, w, z, rx: 1.9 * dip * Math.sin(k * 2.4 + 1), ry: 1.9 * dip * Math.cos(k * 3.7), tint: S[k % 5], at: 3.35 + k * .035 });
@@ -581,9 +587,6 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const u = Math.min(T, T_FLIP + 4); rear.visible = T > T_FLIP + 1.7; if (u !== rearKey && rear.visible) { rearKey = u; for (const { m, list, pose } of rearPieces) { list.forEach((o, i) => m.setMatrixAt(i, pose(o, u))); m.instanceMatrix.needsUpdate = true; } }
     const t = Math.min(T, T_FLIP); sky.visible = T > 2.9; for (const m of flashes) { const e = t - m.userData.at; m.visible = e > 0 && e < 1.2; m.material.uniforms.e.value = e; } if (t === skyKey || !sky.visible) return; skyKey = t; for (const { m, list, pose } of pieces) { list.forEach((o, i) => m.setMatrixAt(i, pose(o, t))); m.instanceMatrix.needsUpdate = true; } };
   const flipAngle = T => Math.PI * cubic((T - T_FLIP) / FLIP);
-  const petalKeys = new Map(), glitter = (T, side) => {
-    const f = Math.floor(T * STEP) >> 1, g = Math.floor(f / 2); if (petalKeys.get(side) === f) return; petalKeys.set(side, f);
-    for (const p of petals) if (p.side === side) { for (let i = 0; i < p.n; i++) { const k = p.ph + i, on = wob(k * 1.7 + 4, g) > .4 ? 1 : 0; p.fx.setXY(i, wob(k + 3, f) * .16 + .42 * on, wob(k + 5, f) * .16 - .34 * on); } p.fx.needsUpdate = true; } };
   const placeSequins = (T, time) => {
     const stop = T >= T_FLIP + FLIP, frame = Math.floor(T * STEP), t = stop ? frame / STEP : T;
     const key = stop ? 's' + frame : 'f' + T; if (key === lastKey) return; lastKey = key;
@@ -676,7 +679,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     for (const n in meshes) meshes[n].castShadow = n.endsWith('1') ? T < T_FORMED : (flipped ? facing < 0 : facing > 0);
     keepsake.children.forEach(m => { m.castShadow = facing > 0; }); placeSky(T); sky.children.forEach(m => { m.castShadow = m.userData.shadow && facing > 0; }); rear.children.forEach(m => { m.castShadow = m.userData.shadow && facing < 0; });
     if (flipped && facing > 0) twinkle(T);
-    if (sky.visible && facing > 0) { sky.shine?.(T); glitter(T, sky); } if (rear.visible && facing < 0) glitter(T, rear);
+    if (sky.visible) sky.shine?.(T);
     placeSequins(T, time);
     gl.render(scene, cam);
   };
