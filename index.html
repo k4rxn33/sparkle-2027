@@ -105,7 +105,7 @@ const pearls = pts => pts.map(([x, y, r], i) => ({ x, y, r: r || (i % 3 ? .026 :
 const decor = () => [                     // between the greeting and the sheep, measured from the card's lower edge
   ...flower(-.72, 1.14, 5, .078, 'white', 3, .3), ...flower(-.4, 1.3, 5, .036, 'black', 1), 
   ...flower(.8, 1.03, 3, .07, 'silver', 1, 1),
-  ...twig(-.185, 1.2, 56, 'white', 1.04), ...twig(.15, 1.208, 74, 'red', 1.04),
+  ...twig(-.29, 1.136, 56, 'white', 1.04), ...twig(.095, 1.2, 74, 'red', 1.04),
   ...flower(-1.36, 1.9, 5, .04, 'white', 1), ...flower(1.36, 1.9, 3, .048, 'red', 1),
   ...pearls([[-1.13, 1.95], [1.13, 1.95]]).map(o => ({ ...o, r: .021 })), { x: -1.2, y: 1.97, r: .023, kind: 'silver', z: .012 }, { x: 1.2, y: 1.97, r: .023, kind: 'silver', z: .012 },
   { x: -1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }, { x: 1.43, y: 1.73, r: .026, kind: 'pearl', z: .026 }]
@@ -145,7 +145,7 @@ const FRONT = [
   [-1.361, -0.106, 3, 0.026, 'red', 1, 1.66],
   [-1.370, -0.373, 5, 0.021, 'black', 1, 0.84],
   [0.891, 0.860, 3, 0.02, 'white', 1, 1.3],
-  [-0.205, 0.800, 3, 0.021, 'white', 1, 0.5], [0.285, 0.870, 5, 0.0165, 'black', 1, 0.3], [0.265, 0.560, 3, 0.0175, 'white', 1, 1.1],       // tiny ones keeping the twigs company
+  [-0.205, 0.800, 3, 0.021, 'white', 1, 0.5], [0.285, 0.870, 5, 0.0165, 'black', 1, 0.3], [-0.216, 0.528, 5, 0.036, 'black', 1, 0.55],       // tiny ones keeping the twigs company
   [-1.092, 0.318, 3, 0.0175, 'red', 1, 0.9],
   [1.322, 0.078, 3, 0.0185, 'white', 1, 0.7], [1.318, -0.232, 5, 0.0155, 'black', 1, 0.5], [1.010, -0.215, 3, 0.0165, 'white', 1, 1.5],
   [0.085, -0.475, 3, 0.028, 'red', 1, 1.65]];
@@ -154,6 +154,7 @@ const PETALS = [
   [-1.130, -0.665, .235, [[8, .235, .46, 'redmirror', .2], [8, .15, .5, 'redmirror', .59]], .034],
   [0.165, -0.745, .205, [[5, .205, .98, 'clear', .3], [5, .165, .92, 'satin', .3], [5, .098, .9, 'mirror', .93]], .024],
   [1.228, 0.730, .17, [[6, .17, .72, 'ink', .1]], .026],
+  [0.292, 0.598, .094, [[5, .094, .98, 'clear', .75], [5, .075, .92, 'satin', .75], [5, .044, .9, 'mirror', 1.38]], .0135],
   [-0.125, -0.875, .07, [[6, .07, .6, 'satin', .4]], .012]];
 const PETALS_BACK = [                    // the layered flower again, in reds, beside the big white one on the back
   [-.996, LOW + .957, .12, [[5, .12, .98, 'redclear', .75], [5, .095, .92, 'redsatin', .75], [5, .056, .9, 'redmirror', 1.38]], .0152],
@@ -163,7 +164,7 @@ const SKY = { threads: [], tubes: [], seeds: [], rings: [], loops: [], marks: []
 const frontFlowers = number => {
   const out = FRONT.flatMap(([x, y, n, r, kind, beads, turn, up = 0]) => flower(x, y, n, r, kind, beads, turn).map(o => ({ ...o, z: o.z + up })));
   // three twigs, each leaning 18 degrees further than the one before
-  out.push(...twig(1.165, -.262, 12, 'red'), ...twig(-1.385, .055, 30, 'white'), ...twig(-.075, .585, 48, 'red'));
+  out.push(...twig(1.165, -.262, 12, 'red'), ...twig(-1.385, .055, 30, 'black'), ...twig(-.075, .585, 48, 'red'));
   const keep = PETALS.map(([x, y, r]) => ({ x, y, r })), clear = (x, y, r, gap) => out.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap) && keep.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + gap) && SKY.marks.every(o => Math.hypot(o.x - x, o.y - y) > o.r + r + .004);
   // the fireworks: metal threads of every length from one knot, with bugle beads, seed beads and pierced sequins strung on them; a thread stops short of anything in its way
   const solid = [...number, ...out, ...keep];
