@@ -593,7 +593,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     for (const k of ['clear']) finish['low' + k] = [finish[k][0], nestle(finish[k][1]), finish[k][2]];
     for (const [plants, start] of [[PETALS, 2.42], [PETALS_BACK, T_FLIP + 1.75]]) { if (plants === PETALS_BACK) { host = rear; bank = rearPieces; }
     const leaves = {}, hearts = [], lowly = [];
-    plants.forEach(([x, y, , layers, bead, up = 0], f) => { const rise = up ? .008 : .02, into = up ? lowly : hearts; const front = plants === PETALS, at = start + f * (front ? .05 : .16); layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: kind === 'flatclear' ? .0015 + i * .0003 : up + .004 + k * rise + (i % 2) * .0035 + i * .0004, at: at + k * (front ? .07 : .14) + i * (front ? .025 : .025), tint: finish[kind][2] }); });
+    plants.forEach(([x, y, , layers, bead, up = 0], f) => { const rise = up ? .008 : plants === PETALS_BACK ? .011 : .02, into = up ? lowly : hearts; const front = plants === PETALS, at = start + f * (front ? .05 : .16); layers.forEach(([n, len, wide, kind, turn], k) => { for (let i = 0; i < n; i++) (leaves[kind] ||= []).push({ x, y, a: turn + i / n * 6.2832, len, wide: wide * len, z: kind === 'flatclear' ? .0015 + i * .0003 : up + .004 + k * rise + (i % 2) * .0035 + i * .0004, at: at + k * (front ? .07 : .14) + i * (front ? .025 : .025), tint: finish[kind][2] }); });
       if (bead) into.push({ x, y, r: bead, z: up + layers.length * rise + bead * .75, at: at + (front ? .26 : .4) }); for (let i = 0; bead && i < 6; i++) into.push({ x: x + Math.cos(i * 1.0472) * bead * 1.35, y: y + Math.sin(i * 1.0472) * bead * 1.35, r: bead * .36, z: up + layers.length * rise + bead * .5, at: at + (front ? .28 + i * .01 : .45) }); });
     // on the front every petal and bead comes out of the same bang as the rest and drops into its flower, one after another; on the back they still open where they are
     const place = (o, T, rx = 0, ry = 0, rz = o.a || 0) => {
@@ -731,7 +731,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     const live = inOut((T - T_LIFT) / 2.2);
     for (const h of hands) h.rotation.set(-lean.y * live * .8, hand.spin + lean.x * live * .8, 0);
     frameView(Math.max(loose, live * .7), away, live);
-    press.value = 1 - .8 * Math.min(1, Math.abs(Math.sin(hands[1].rotation.y)) * 1.6);
+    press.value = 1 - .8 * Math.min(1, Math.abs(Math.sin(hands[1].rotation.y)) * 1.6); rear.scale.z = lerp(.42, 1, (press.value - .2) / .8);      // the folded flowers on the back settle onto the card with the sequins round them
     cam.updateMatrixWorld(); sheet.updateWorldMatrix(true, false); sheet.worldToLocal(eye.value.setFromMatrixPosition(cam.matrixWorld));
     light.value.copy(sun.position).applyQuaternion(sheet.getWorldQuaternion(Q).invert()).normalize();
     const flipped = T > T_FLIP + FLIP / 2; keepsake.visible = flipped;
