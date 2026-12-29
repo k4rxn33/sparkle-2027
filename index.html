@@ -156,7 +156,7 @@ const PETALS = [
   [0.165, -0.745, .205, [[5, .205, .98, 'clear', .3], [5, .165, .92, 'satin', .3], [5, .098, .9, 'mirror', .93]], .024],
   [1.228, 0.730, .17, [[6, .17, .72, 'ink', .1]], .026],
   [0.292, 0.598, .094, [[5, .094, .98, 'inkclear', .75], [5, .075, .92, 'ink', .75], [5, .044, .9, 'inkmirror', 1.38]], .0135],
-  [1.150, -0.660, .238, [], 0],                 // room for the couture flower
+  [1.150, -0.660, .252, [], 0],                 // room for the couture flower
   [-0.125, -0.875, .07, [[6, .07, .6, 'satin', .4]], .012]];
 const PETALS_BACK = [                    // the layered flower again, in reds, beside the big white one on the back
   [-.988, LOW + .962, .106, [[5, .106, .98, 'redclear', .75], [5, .084, .92, 'redsatin', .75], [5, .0495, .9, 'redmirror', 1.38]], .0134],
@@ -560,9 +560,9 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
       const coin = (a, d, l, w, z, k, turn = a, dip = .1) => coins.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, a: turn, l, w, z, rx: 1.9 * dip * Math.sin(k * 2.4 + 1), ry: 1.9 * dip * Math.cos(k * 3.7), tint: S[k % 5], at: 3.35 + k * .035 });
       const cane = (a, d, off, h, r, z, skew, k) => canes.push({ x: X + Math.cos(a) * d - Math.sin(a) * off, y: Y + Math.sin(a) * d + Math.cos(a) * off, a: a + skew, h, r, z, tint: ['#ffffff', '#aab2c4', '#e4e8f0'][(k + 30) % 3], at: 3.7 + k * .02 });
       const gem = (a, d, r, z) => gems.push({ x: X + Math.cos(a) * d, y: Y + Math.sin(a) * d, r, z, at: 3.95 });
-      for (let i = 0; i < 5; i++) { const a = 1.571 + (i + .5) * 1.2566; coin(a, .137, .089, .089, .004 + (i % 2) * .002, i); }
-      for (let i = 0; i < 5; i++) { const a = 1.571 + i * 1.2566; coin(a, .109, .083, .048, .017 + (i % 2) * .002, i + 5); cane(a, .083, 0, .042, .0112, .032, 0, 10 + i * 3); }
-      gem(0, 0, .034, .034);
+      for (let i = 0; i < 5; i++) { const a = 1.571 + (i + .5) * 1.2566; coin(a, .14, .11, .11, .003 + [0, 1, 0, 1, 2][i] * .0088, i); }
+      for (let i = 0; i < 5; i++) { const a = 1.571 + i * 1.2566; coin(a, .109, .083, .048, .03 + (i % 2) * .002, i + 5); cane(a, .083, 0, .042, .0112, .044, 0, 10 + i * 3); }
+      gem(0, 0, .034, .046);
       const lay = (o, T, l, w, h, rx = 0, ry = 0) => { const g = Math.max(pop(o, T), 1e-4); return M.compose(P.set(o.x, o.y, o.z), Q.setFromEuler(E.set(rx, ry, o.a || 0)), K.set(l * g, w * g, h * g)); };
       const foil = sequinMat(true)(1, .24, 1.08), old = foil.onBeforeCompile; foil.onBeforeCompile = q => { old(q); q.uniforms.press = { value: 1 }; };      // keeps its height when the card turns, so the beads stay on it
       const plate = stitched(disc.clone(), foil, coins, (o, T) => lay(o, T, o.l, o.w, .07));
