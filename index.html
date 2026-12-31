@@ -802,7 +802,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
     if (sky.visible) sky.shine?.(T);
     placeSequins(T, time); placeSpill(T); placeBang(T);
     if (flipped) { if (facing < -.35) sky.visible = keepsake.visible = false; else keepsake.visible = true; if (facing > .35) rear.visible = false; }
-    gl.shadowMap.needsUpdate = frozen !== null || !(beat++ & 1); gl.render(scene, cam);
+    gl.shadowMap.needsUpdate = frozen !== null || T > T_FLIP - .1 && T < T_RUN + .5 || Math.abs(hand.to - hand.spin) > .002 || !!hand.down || !(beat++ & 1); gl.render(scene, cam);      // every frame while the card turns: a shadow one step behind flickers
   };
   gl.setClearAlpha(0);
 
@@ -815,7 +815,7 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
   let settled = false;
   const tick = now => {
     // the card keeps its own time: if the phone stalls for a moment, or the tab is left, it carries on from where it was instead of leaping ahead
-    if (t0 !== null) { const took = Math.min(100, Math.max(0, now - last)); clock += took / 1000; pace += (took - pace) * .08; if (pace > 42 && now - eased > 1200) { eased = now; if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; } else if (fine > SHARP + .05) { fine = Math.max(SHARP, fine - .45); gl.setPixelRatio(fine); } } }      // a phone that cannot keep up gets simpler shadows; the picture itself stays sharp
+    if (t0 !== null) { const took = Math.min(100, Math.max(0, now - last)); clock += took / 1000; pace += (took - pace) * .08; if (pace > 42 && now - eased > 1200) { eased = now; if (sun.shadow.mapSize.x > 1024) { sun.shadow.mapSize.set(1024, 1024); sun.shadow.map?.dispose(); sun.shadow.map = null; beat = 0; } else if (fine > SHARP + .05) { fine = Math.max(SHARP, fine - .45); gl.setPixelRatio(fine); } } }      // a phone that cannot keep up gets simpler shadows; the picture itself stays sharp
     last = now;
     const T = t0 === null ? -1 : calm ? T_LIFT + 2.3 : clock;
     settled = T > T_RUN + .8;      // it can be turned from here on; the words below wait for the card to rise
