@@ -109,8 +109,8 @@ const COATS = [['white', '#e2e3e9', 'black'], ['silver', '#dfe3ec', 'black'], ['
 
 const DEEP = .1;                         // how thick a sequin is, as a share of its radius
 const flower = (x, y, n, r, kind, beads, turn = 0) => {
-  const out = [], d = n === 3 ? r * 1.02 : r * 1.25, lap = r * .13, top = .003 + (n - 1) * lap + r * DEEP;
-  for (let i = 0; i < n; i++) { const a = turn + i / n * 6.2832; out.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, r, kind, z: .003 + (beads ? i : [0, 1, 0, 1, 2][i]) * lap }); }
+  const out = [], d = n === 3 ? r * 1.02 : r * (r > .1 ? 1.18 : 1.25), lap = r * .13, woven = !beads || r > .1, top = .003 + (woven && n === 5 ? 2 : n - 1) * lap + r * DEEP;
+  for (let i = 0; i < n; i++) { const a = turn + i / n * 6.2832; out.push({ x: x + Math.cos(a) * d, y: y + Math.sin(a) * d, r, kind, z: .003 + (woven ? [0, 1, 0, 1, 2][i] : i) * lap }); }      // the big one is woven over and under, so that no petal stands proud when the card is seen from the side
   for (let i = 0; i < beads; i++) { const a = turn + i / beads * 6.2832, q = beads > 1 ? r * .27 : 0, b = r * (beads > 1 ? .24 : .4); out.push({ x: x + Math.cos(a) * q, y: y + Math.sin(a) * q, r: b, kind: 'bead', z: top + b * .45 }); }
   return out;
 };
@@ -739,10 +739,11 @@ float u=p.x/half_.x,lip=half_.y-(.03+${DIP.toFixed(4)}*(1.-u*u)*(1.-u*u))-p.y;  
         { const m = .03 + p.r; y = clamp(y, -H / 2 + m, H / 2 - m); }
         if (rides && Math.abs(x) > W / 2) size = 0;
       }
+      const height = z;                     // above the card itself: turning must not make a piece swell
       if (rides && (o.on || !back)) { const q = x, c = Math.cos(turnBy), n = Math.sin(turnBy), up = z + THICK / 2; x = q * c + up * n; z = up * c - q * n - THICK / 2; ry += turnBy; }
       if ((o.kind === 'silver' || o.kind === 'white' && p.sheep === undefined) && b > 2 && wob(o.ph + 11, Math.floor(t * STEP / 3)) > .4) { tx += .3; ty -= .24; }   // a quick glint
       if (o.under) size *= 1 - inOut((t - T_LIFT - .6) / .9);          // makes way for a letter
-      size = Math.max(size * (1 + z * .35), 1e-5);
+      size = Math.max(size * (1 + height * .35), 1e-5);
       M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, ry, 0)), K.setScalar(size)); o.mesh.setMatrixAt(o.i, M); const q = o.kind === 'silver' ? (p.sheep !== undefined && s > FLIP ? .3 : 1) : o.kind === 'bead' || o.kind === 'pearl' ? 0 : o.kind === 'white' && p.sheep === undefined ? .7 : .3; o.mesh.fx.setXYZ(o.i, tx * q, ty * q, mask);
     }
     for (const n in meshes) meshes[n].instanceMatrix.needsUpdate = meshes[n].fx.needsUpdate = true;
